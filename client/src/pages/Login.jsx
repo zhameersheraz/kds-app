@@ -8,9 +8,12 @@ import { IconEye, IconEyeOff } from '../components/icons';
 
 // These were rendered unconditionally, which shipped every seeded password
 // inside the production JS bundle for anyone who opened devtools. The quick
-// fill is a local-development affordance, so it is dev-only now. A public
-// deployment should also set KDS_SEED_DEMO=false on the server and create real
-// accounts, since the defaults are printed in the README.
+// fill is a local-development affordance, so it is dev-only now.
+//
+// The admin row is here because in development that is still its password.
+// On a real deployment the admin never gets it, see server/db.js: in
+// production the admin password comes from KDS_ADMIN_PASSWORD or is
+// generated and printed to the deploy log.
 const DEMO = import.meta.env.DEV
   ? [
       { role: 'Server',  username: 'server',  password: 'ServerPass!2026-KDS' },

@@ -52,7 +52,7 @@ export default function MenuGrid({ items, onAdd }) {
           <button
             key={it.id}
             onClick={() => onAdd(it)}
-            className="card text-left p-3 hover:border-ink dark:hover:border-paper transition group"
+            className="card text-left p-3 hover:border-ink transition group"
           >
             <div className="aspect-square mb-3 flex items-center justify-center opacity-90 group-hover:opacity-100">
               <ProductImage image={it.image} name={it.name} className="w-full h-full" />

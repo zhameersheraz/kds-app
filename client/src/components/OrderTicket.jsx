@@ -67,13 +67,13 @@ export default function OrderTicket({ tableNumber, setTableNumber, lines, setLin
               <div className="flex items-center gap-2">
                 <div className="flex items-center border" style={{ borderColor: 'rgb(var(--c-line))' }}>
                   <button
-                    className="px-2 py-1 hover:bg-ink/5 dark:hover:bg-paper/5"
+                    className="px-2 py-1 hover:bg-ink/5"
                     onClick={() => setQty(i, l.qty - 1)}
                     aria-label="Decrease"
                   ><IconMinus size={14} /></button>
                   <span className="px-2 min-w-[2rem] text-center mono text-sm font-semibold tabular-nums">{l.qty}</span>
                   <button
-                    className="px-2 py-1 hover:bg-ink/5 dark:hover:bg-paper/5"
+                    className="px-2 py-1 hover:bg-ink/5"
                     onClick={() => setQty(i, l.qty + 1)}
                     aria-label="Increase"
                   ><IconPlus size={14} /></button>

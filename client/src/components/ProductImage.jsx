@@ -39,7 +39,7 @@ function Placeholder({ name, className = '' }) {
       style={{ background: 'var(--ph-bg, ' + bg + ')' }}
     >
       <style>{`.dark .ph-${hashHue(name)} { background: ${bgDark} !important; }`}</style>
-      <span className="font-display text-xs uppercase tracking-widest text-ink/70 dark:text-paper/70 text-center px-2">
+      <span className="font-display text-xs uppercase tracking-widest text-ink/70 text-center px-2">
         {name}
       </span>
     </div>

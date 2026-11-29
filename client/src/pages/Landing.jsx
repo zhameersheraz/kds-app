@@ -29,6 +29,7 @@ export default function Landing() {
       <Nav onNav={scrollToId} onTop={scrollTop} />
       <Hero />
       <Explainer />
+      <Screens />
       <HowItWorks />
       <Features />
       <Footer />
@@ -38,53 +39,125 @@ export default function Landing() {
 }
 
 function Nav({ onNav, onTop }) {
+  const links = [
+    { id: 'about', label: 'About' },
+    { id: 'screens', label: 'The screens' },
+    { id: 'how', label: 'How it works' },
+    { id: 'features', label: 'Features' },
+  ];
   return (
     <header className="sticky top-0 z-30 bg-paper/85 backdrop-blur border-b border-line">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center gap-6">
-        <button onClick={onTop} className="font-display text-lg font-bold tracking-tight">
+        <button onClick={onTop} className="font-display text-lg font-bold tracking-tight shrink-0">
           <span className="inline-block border-l-2 border-accent pl-2">KDS</span>
-          <span className="ml-2 opacity-50 text-sm">/ Kitchen Display</span>
+          <span className="ml-2 opacity-50 text-sm hidden sm:inline">/ Kitchen Display</span>
         </button>
         <nav className="hidden md:flex items-center gap-6 text-sm ml-6">
-          <button onClick={() => onNav('about')}    className="opacity-70 hover:opacity-100 transition">About</button>
-          <button onClick={() => onNav('how')}      className="opacity-70 hover:opacity-100 transition">How it works</button>
-          <button onClick={() => onNav('features')} className="opacity-70 hover:opacity-100 transition">Features</button>
+          {links.map((l) => (
+            <button key={l.id} onClick={() => onNav(l.id)} className="opacity-70 hover:opacity-100 transition">
+              {l.label}
+            </button>
+          ))}
         </nav>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2 shrink-0">
           <Link to="/login"  className="btn-quiet text-sm">Sign in</Link>
           <Link to="/signup" className="btn-primary text-sm">Get started</Link>
         </div>
       </div>
+
+      {/* The section links used to exist only above md, so on a phone the
+          header had no way to reach any of the three sections. A second
+          scrollable row keeps them reachable without a hamburger menu. */}
+      <nav className="md:hidden border-t border-line/60 overflow-x-auto">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-10 flex items-center gap-5 text-xs whitespace-nowrap">
+          {links.map((l) => (
+            <button key={l.id} onClick={() => onNav(l.id)} className="opacity-70 hover:opacity-100 transition">
+              {l.label}
+            </button>
+          ))}
+        </div>
+      </nav>
     </header>
   );
+}
+
+// One scroll listener and one animation frame for the whole page, not one
+// per revealed element. The elements waiting are held in a single set.
+const waiting = new Set();
+let frame = 0;
+let listening = false;
+
+function pump() {
+  frame = 0;
+  const limit = window.innerHeight * 0.92;
+  for (const node of Array.from(waiting)) {
+    // The top edge above the limit, not "intersecting". An element the reader
+    // has already scrolled past is above the viewport, and an observer that
+    // only fires on intersection never reports it, so anything skipped over
+    // stayed at zero opacity forever. Dragging the scrollbar to the bottom
+    // of the landing page left every section below the hero blank.
+    if (node.getBoundingClientRect().top < limit) {
+      waiting.delete(node);
+      node.__reveal();
+    }
+  }
+  if (waiting.size) schedule();
+  else stopListening();
+}
+
+function schedule() {
+  if (frame) return;
+  frame = requestAnimationFrame(pump);
+}
+
+function startListening() {
+  if (listening) return;
+  listening = true;
+  window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('resize', schedule, { passive: true });
+}
+
+function stopListening() {
+  if (!listening || waiting.size) return;
+  listening = false;
+  window.removeEventListener('scroll', schedule);
+  window.removeEventListener('resize', schedule);
 }
 
 function Reveal({ children, as: As = 'div', className = '', delay = 0 }) {
   // Fade-up when the element scrolls into view.
   const ref = useRef(null);
   const [shown, setShown] = useState(false);
+
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) {
-            setShown(true);
-            io.unobserve(e.target);
-          }
-        }
-      },
-      { threshold: 0.12 }
-    );
-    io.observe(node);
-    return () => io.disconnect();
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setShown(true);
+      return;
+    }
+
+    node.__reveal = () => setShown(true);
+    waiting.add(node);
+    startListening();
+    schedule();
+
+    return () => {
+      waiting.delete(node);
+      delete node.__reveal;
+      stopListening();
+    };
   }, []);
+
   return (
     <As
       ref={ref}
       className={
-        'transition-all duration-700 ease-out will-change-transform ' +
+        // Explicit properties, not transition-all. It also animates the
+        // layout of anything that changes under it, which is not something a
+        // fade should ever be responsible for.
+        'transition-[opacity,transform] duration-500 ease-out ' +
         (shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4') +
         ' ' + className
       }
@@ -256,9 +329,55 @@ function Explainer() {
             in their queue. No printers, no shouting, no paper slips blowing across the pass.
           </p>
           <p className="mt-4 text-sm opacity-50">
-            Built with React, Node.js, Socket.IO and SQLite. One binary, one port, one URL.
+            Built with React, Node.js, Socket.IO and SQLite. One process, one port, one URL.
           </p>
         </Reveal>
+      </div>
+    </section>
+  );
+}
+
+function Screens() {
+  // The real application. Not a mockup and not an illustration: these are
+  // screenshots of the running build with live orders in it, which is the
+  // only honest way to show a kitchen display on a page about kitchen
+  // displays.
+  const shots = [
+    { id: 'kds', label: 'Kitchen display', path: '/kds', src: '/screenshots/kds.png', wide: true },
+    { id: 'pos', label: 'Point of sale', path: '/pos', src: '/screenshots/pos.jpg' },
+    { id: 'admin', label: 'Admin', path: '/admin', src: '/screenshots/admin.png' },
+  ];
+  return (
+    <section id="screens" className="border-b border-line bg-ink/[0.02]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
+        <Reveal>
+          <div className="text-center mb-12">
+            <div className="text-[10px] uppercase tracking-[0.2em] opacity-60 mb-3">The actual screens</div>
+            <h2 className="font-display text-3xl sm:text-4xl">This is the app, not a mockup.</h2>
+            <p className="mt-4 max-w-xl mx-auto text-sm opacity-70 leading-relaxed">
+              Every picture below is the running build with real orders in it. Same
+              process, same database, same three screens.
+            </p>
+          </div>
+        </Reveal>
+
+        {shots.map((s, i) => (
+          <Reveal key={s.id} delay={i * 90} className={s.wide ? '' : 'mt-4'}>
+            <figure className="card overflow-hidden">
+              <div className="px-4 sm:px-5 py-3 border-b flex items-baseline gap-3" style={{ borderColor: 'rgb(var(--c-line))' }}>
+                <span className="font-display text-accent text-sm tracking-widest">0{i + 1}</span>
+                <span className="font-display">{s.label}</span>
+                <span className="mono text-[11px] opacity-50">{s.path}</span>
+              </div>
+              <img
+                src={s.src}
+                alt={`The ${s.label.toLowerCase()} screen of KDS with live orders`}
+                loading="lazy"
+                className="w-full block"
+              />
+            </figure>
+          </Reveal>
+        ))}
       </div>
     </section>
   );
@@ -360,7 +479,7 @@ function Footer() {
               <Link to="/login"  className="btn-ghost">Sign in</Link>
             </div>
             <div className="text-[10px] opacity-50 mono">
-              v6.2 - single-process Node + React + SQLite + Socket.IO
+              v6.5 - one process, React + SQLite + Socket.IO
             </div>
           </div>
         </div>

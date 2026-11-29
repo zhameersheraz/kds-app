@@ -189,7 +189,7 @@ function OrdersTable({ orders, status, setStatus, cur }) {
             </thead>
             <tbody className="divide-y" style={{ borderColor: 'rgb(var(--c-line))' }}>
               {orders.map((o) => (
-                <tr key={o.id} className="hover:bg-ink/[0.02] dark:hover:bg-paper/[0.02]">
+                <tr key={o.id} className="hover:bg-ink/[0.02]">
                   <td className="px-3 py-2 font-display font-bold">#{o.table_number}</td>
                   <td className="px-3 py-2">{o.server_name}</td>
                   <td className="px-3 py-2 max-w-[260px] truncate opacity-70">

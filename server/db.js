@@ -2,6 +2,7 @@
 // Uses better-sqlite3 (synchronous, fast, zero-config for a school project).
 
 const path = require('path');
+const crypto = require('crypto');
 const Database = require('better-sqlite3');
 const bcrypt = require('bcryptjs');
 
@@ -89,60 +90,73 @@ function migrate() {
 migrate();
 
 // --- Seed on first boot ---------------------------------------------------
-// The three demo accounts below are printed in the README, so they are public
-// knowledge to anyone who clones this repo. Set KDS_SEED_DEMO=false on a real
-// deployment to skip creating them entirely and make your own accounts through
-// a console or one-off script.
+// The server and kitchen accounts are printed in the README, so they are
+// public knowledge to anyone who clones this repo. That is fine for them:
+// those two roles are what a visitor is meant to try, and open signup hands
+// them out anyway.
+//
+// The admin password is the one that actually matters. A published admin
+// password on a publicly reachable app is not a demo feature, it is a login.
+// In production the admin never gets the published password. It comes from
+// KDS_ADMIN_PASSWORD, or it is generated once and printed to the deploy log.
+//
+// Set KDS_SEED_DEMO=false to skip seeding entirely and make your own
+// accounts through a console or one-off script.
+const isProd = process.env.NODE_ENV === 'production';
 const SEED_DEMO = process.env.KDS_SEED_DEMO !== 'false';
+
+function adminPassword() {
+  if (!isProd) return { password: 'ZhamAdmin!2026-KDS', announce: false };
+  if (process.env.KDS_ADMIN_PASSWORD) {
+    return { password: process.env.KDS_ADMIN_PASSWORD, announce: false };
+  }
+  return { password: crypto.randomBytes(12).toString('base64url'), announce: true };
+}
 
 function seedIfEmpty() {
   const userCount = db.prepare('SELECT COUNT(*) AS c FROM users').get().c;
   const menuCount = db.prepare('SELECT COUNT(*) AS c FROM menu_items').get().c;
 
-  if (userCount === 0) {
-    if (!SEED_DEMO) {
-      console.log('[db] demo seeding disabled (KDS_SEED_DEMO=false). No accounts created.');
-    } else {
-      const insertUser = db.prepare(
-        'INSERT INTO users (id, name, username, password_hash, role) VALUES (?,?,?,?,?)'
-      );
-      const seedUsers = [
-        { id: 'u_admin',  name: 'zham',    username: 'zham',    password: 'ZhamAdmin!2026-KDS',   role: 'admin'   },
-        { id: 'u_server', name: 'Sam',     username: 'server',  password: 'ServerPass!2026-KDS',  role: 'server'  },
-        { id: 'u_kitch',  name: 'Kim',     username: 'kitchen', password: 'KitchenPass!2026-KDS', role: 'kitchen' }
-      ];
-      const tx = db.transaction((rows) => {
-        for (const u of rows) {
-          insertUser.run(u.id, u.name, u.username, bcrypt.hashSync(u.password, 10), u.role);
-        }
-      });
-      tx(seedUsers);
-      console.log('[db] seeded demo accounts: zham (admin), server, kitchen. See README for the default passwords and change them.');
-    }
+  if (!SEED_DEMO && userCount === 0) {
+    console.log('[db] demo seeding disabled (KDS_SEED_DEMO=false). No accounts created.');
   } else if (SEED_DEMO) {
-    // Create any canonical demo account that is missing, but never touch a
-    // password that already exists.
+    // Create any canonical account that is missing, but never touch a password
+    // that already exists.
     //
     // The previous version compared the stored hash against the demo password
     // on every boot and overwrote it on any mismatch. That meant changing the
     // admin password was impossible: the next restart silently put the public
     // demo password back.
-    const CANONICAL = [
-      { id: 'u_admin',  name: 'zham',    username: 'zham',    password: 'ZhamAdmin!2026-KDS',   role: 'admin'   },
-      { id: 'u_server', name: 'Sam',     username: 'server',  password: 'ServerPass!2026-KDS',  role: 'server'  },
-      { id: 'u_kitch',  name: 'Kim',     username: 'kitchen', password: 'KitchenPass!2026-KDS', role: 'kitchen' }
-    ];
     const findById = db.prepare('SELECT * FROM users WHERE id = ?');
     const findByRole = db.prepare('SELECT * FROM users WHERE role = ? LIMIT 1');
     const insertUser = db.prepare('INSERT INTO users (id, name, username, password_hash, role) VALUES (?,?,?,?,?)');
 
-    for (const u of CANONICAL) {
-      const existing = findById.get(u.id) || findByRole.get(u.role);
-      if (!existing) {
-        insertUser.run(u.id, u.name, u.username, bcrypt.hashSync(u.password, 10), u.role);
-        console.log(`[db] ${u.role} demo account created (username "${u.username}")`);
+    const rows = [
+      { id: 'u_server', name: 'Sam',     username: 'server',  password: 'ServerPass!2026-KDS',  role: 'server'  },
+      { id: 'u_kitch',  name: 'Kim',     username: 'kitchen', password: 'KitchenPass!2026-KDS', role: 'kitchen' }
+    ];
+
+    // The admin password is only ever generated when the admin row is
+    // genuinely missing. An admin that already exists keeps its password, so
+    // the generated one is never printed for an account that will not use it.
+    if (!findById.get('u_admin') && !findByRole.get('admin')) {
+      const admin = adminPassword();
+      rows.unshift({ id: 'u_admin', name: 'zham', username: 'zham', password: admin.password, role: 'admin' });
+      if (admin.announce) {
+        console.log('[db] KDS_ADMIN_PASSWORD is not set. Admin account "zham" created with a one-time password:');
+        console.log('[db]   ' + admin.password);
+        console.log('[db] Sign in with it and change it. It is printed here and nowhere else.');
       }
     }
+
+    const tx = db.transaction((list) => {
+      for (const u of list) {
+        if (findById.get(u.id) || findByRole.get(u.role)) continue;
+        insertUser.run(u.id, u.name, u.username, bcrypt.hashSync(u.password, 10), u.role);
+        console.log(`[db] ${u.role} account "${u.username}" created`);
+      }
+    });
+    tx(rows);
   }
 
   if (menuCount === 0) {

@@ -1,8 +1,36 @@
 # Permanent deploy to Render.com (click-by-click)
 
-This gives you a permanent URL like `https://kds-app-xyz.onrender.com` that
+This gives you a permanent URL like `https://kds-app.onrender.com` that
 runs 24/7. No commands, no terminal. Once deployed, you can close Kali forever
 or shut down your laptop - the URL still works.
+
+---
+
+## Step 0 - Claim the clean hostname
+
+Render gave the service the name `kds-app-5d6v`, with the random suffix
+because `kds-app` was taken at the time. That suffix is what makes the URL
+ugly, and it is free to change.
+
+1. Open <https://dashboard.render.com> and click the KDS service.
+2. **Settings** in the left sidebar, then **General**.
+3. **Name**: change `kds-app-5d6v` to `kds-app` and save.
+
+`kds-app.onrender.com` is free right now, so the new name sticks. The old
+address stops answering, so update anything that points at it: the README,
+the portfolio's project card, and your own bookmarks.
+
+The name is not cosmetic on Render. The hostname is
+`<service-name>.onrender.com`, full stop, so a clean service name is the
+whole trick. There is no way to get a clean subdomain on the free tier any
+other way, and the paid tier that lets you pick your own subdomain is $7 a
+month.
+
+If the name is taken when you try, Render appends a new suffix and you get
+`kds-app-abc123.onrender.com` again. Nothing you can do about that except
+try a different name.
+
+---
 
 **Free tier details:**
 - $0/month for the web service (spins down after 15 min of no traffic)
@@ -127,6 +155,8 @@ services:
         value: 20
       - key: JWT_SECRET
         generateValue: true
+      - key: KDS_ADMIN_PASSWORD
+        generateValue: true
       - key: PORT
         value: 4000
     disk:
@@ -163,8 +193,11 @@ Now fill in the form (Render should auto-fill some):
 
 Scroll down to **Advanced**:
 - **Add Environment Variable**:
-  - Key: `JWT_SECRET`  
+  - Key: `JWT_SECRET`
   - Value: type any long random string, e.g. `my-super-secret-key-zham-2026`
+  - Key: `KDS_ADMIN_PASSWORD`
+  - Value: type any long random string. This is the admin login. It is never
+    the password in the README, because the README is public.
 - **Add Disk**:
   - Name: `kds-data`
   - Mount Path: `/opt/render/project/src/server/data`
@@ -192,7 +225,7 @@ Your permanent URL is at the top: `https://kds-app.onrender.com`
 
 1. Open `https://kds-app.onrender.com` in any browser
 2. Should see the KDS login page (no ngrok warning, clean)
-3. Sign in as `zham` / `zham123`
+3. Sign in as `server` / `ServerPass!2026-KDS`
 4. Done - your app is permanently online
 
 ---

@@ -45,7 +45,7 @@ export default function OrderCard({ order, onStatus, viewerRole }) {
 
   const dotColor =
     bucket === 'late' ? 'bg-accent' :
-    bucket === 'warm' ? 'bg-ink dark:bg-paper' :
+    bucket === 'warm' ? 'bg-ink' :
                         'bg-emerald-600';
 
   return (
@@ -55,7 +55,7 @@ export default function OrderCard({ order, onStatus, viewerRole }) {
       <div
         className={
           'absolute left-0 top-0 bottom-0 w-1 ' +
-          (bucket === 'late' ? 'bg-accent' : bucket === 'warm' ? 'bg-ink dark:bg-paper' : 'bg-emerald-600')
+          (bucket === 'late' ? 'bg-accent' : bucket === 'warm' ? 'bg-ink' : 'bg-emerald-600')
         }
         aria-hidden
       />
@@ -107,9 +107,9 @@ export default function OrderCard({ order, onStatus, viewerRole }) {
         {next ? (
           <button
             className={
-              next === 'preparing' ? 'btn border border-ink dark:border-paper' :
+              next === 'preparing' ? 'btn border border-ink' :
               next === 'ready'     ? 'btn bg-accent text-white border border-accent hover:bg-accent-soft' :
-                                     'btn bg-ink text-paper border border-ink hover:bg-ink-soft dark:bg-paper dark:text-ink dark:border-paper'
+                                     'btn bg-ink text-paper border border-ink hover:bg-ink-soft'
             }
             onClick={() => onStatus(order, next)}
           >

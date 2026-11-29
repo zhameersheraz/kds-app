@@ -4,7 +4,7 @@ A real-time POS-to-Kitchen-Display web app for small restaurants and cafes.
 One URL, three screens, real orders flowing live from counter to kitchen to
 table. No paper, no printers, no shouting across the pass.
 
-Live demo: **https://kds-app-5d6v.onrender.com**
+Live demo: **https://kds-app.onrender.com**
 
 ```
    Server (phone/tablet)        Express + Socket.IO + SQLite        Kitchen (tablet/wall)
@@ -46,21 +46,31 @@ Plus:
 
 | Role    | Username  | Password                | Lands on |
 |---------|-----------|-------------------------|----------|
-| Admin   | `zham`    | `ZhamAdmin!2026-KDS`    | `/admin` |
+| Admin   | `zham`    | not published, see below | `/admin` |
 | Server  | `server`  | `ServerPass!2026-KDS`   | `/pos`   |
 | Kitchen | `kitchen` | `KitchenPass!2026-KDS`  | `/kds`   |
+
+The server and kitchen passwords are in this table on purpose. Those two roles
+are what a visitor is meant to try, and open signup hands them out anyway.
+They cannot read revenue, change the menu or touch another restaurant's data.
+
+**The admin password is not in this file.** This repository is public, so a
+password written here is a login, not a demo feature. In production the admin
+account is created with `KDS_ADMIN_PASSWORD` if that is set in the environment,
+and otherwise with a random one-time password that the server prints to the
+deploy log and nowhere else. In development it is still
+`ZhamAdmin!2026-KDS` so `npm run dev` works out of the box.
 
 Click any row on the login screen to autofill. The quick-fill panel only renders
 in a development build, so the passwords above are not shipped inside the
 production JavaScript bundle. Sign up more accounts at `/signup` if you want to
 test a multi-server / multi-kitchen flow.
 
-> These three accounts are seeded automatically and their passwords are written
-> in this file, so treat them as public. For anything other than a local demo,
-> set `KDS_SEED_DEMO=false` in `server/.env`, which stops the server creating
-> them, and make your own accounts. The old version also reset these passwords
-> on every boot, which made changing the admin password impossible; it now only
-> creates accounts that are missing and never overwrites an existing one.
+> The demo accounts are seeded automatically and never overwrite a password that
+> already exists. The old version reset them on every boot, which made changing
+> the admin password impossible; it now only creates accounts that are missing.
+> Set `KDS_SEED_DEMO=false` to create no accounts at all and make your own
+> through a console.
 
 ## Security
 
@@ -82,6 +92,12 @@ Handled:
 - **Demo passwords are no longer reset on every boot.** The old seed migration
   compared each stored hash against the demo password and overwrote it on any
   mismatch, which silently undid any password change on the next restart.
+- **The admin password is no longer published.** This repository is public, so
+  the admin password that used to sit in this file was a working admin login on
+  a publicly reachable app. In production the admin is now created with
+  `KDS_ADMIN_PASSWORD` from the environment, or with a random one-time password
+  that the server prints to the deploy log. The server and kitchen demo
+  passwords stay public, because those are the roles a visitor should try.
 - **Login is rate limited.** 10 attempts per IP and username per 15 minutes,
   then `429`.
 - **Order input is bounded.** Quantity is 1-99 and capped at 50 lines per
@@ -94,9 +110,9 @@ Handled:
 Your job:
 
 1. Set a real `JWT_SECRET` and change the `CORS_ORIGIN` from `*`.
-2. Rotate the demo passwords, or set `KDS_SEED_DEMO=false` and drop the
-   accounts. The defaults are in this README and in the git history, so they
-   are not secret.
+2. Set `KDS_ADMIN_PASSWORD` in the deploy environment, so the admin password
+   is yours and does not change on every redeploy. If you leave it unset the
+   server generates one and prints it to the log.
 3. Remember the old signing key is compromised. Any token signed with it is
    still valid for up to 12 hours, so restart the process after deploying.
 
@@ -185,6 +201,12 @@ The UI is mobile-first:
 - KDS: three rails stacked vertically on mobile (under 768px), side-by-side on tablet and up.
 - Topbar: wraps on narrow screens, the clock and role chip hide under 768px.
 - Admin tables: horizontal scroll on narrow screens.
+- Landing: the section links used to disappear entirely below 768px, so a
+  phone could not reach any of them. They now live in a scrollable row under
+  the main bar.
+
+Checked at 390, 768, 1024 and 1440 wide. No horizontal overflow on any page,
+no console errors, every control reachable.
 
 For a true 2-device demo, do Option A or B above.
 
@@ -246,6 +268,7 @@ kds-app/
 |   |   |                           # currency, format, printTicket
 |   +-- tailwind.config.js          # ink/paper/accent palette
 |   +-- src/index.css               # CSS variables + base styles
+|   +-- public/screenshots/         # real screenshots used on the landing page
 +-- README.md
 +-- DEPLOY.md
 ```

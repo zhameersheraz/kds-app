@@ -24,12 +24,12 @@ export default function Modal({ open, onClose, title, children, footer, dismissO
       aria-modal="true"
     >
       <div
-        className="absolute inset-0 bg-ink/40 dark:bg-ink/70"
+        className="absolute inset-0 bg-ink/40"
         onClick={dismissOnBackdrop ? onClose : undefined}
       />
       <div className={'card relative w-full ' + width + ' p-5 animate-fadein'}>
         {title ? <h2 className="font-display text-xl mb-3">{title}</h2> : null}
-        <div className="text-sm text-ink/80 dark:text-paper/80">{children}</div>
+        <div className="text-sm text-ink/80">{children}</div>
         {footer ? <div className="mt-5 flex items-center justify-end gap-2">{footer}</div> : null}
       </div>
     </div>

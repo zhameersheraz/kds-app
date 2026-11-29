@@ -1,7 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,jsx,ts,tsx}'],
-  darkMode: 'class',
   theme: {
     extend: {
       colors: {
@@ -30,8 +29,8 @@ export default {
           '100%': { opacity: '1', transform: 'translateY(0)' }
         },
         'pulse-ring': {
-          '0%, 100%': { boxShadow: '0 0 0 0 rgba(220, 38, 38, 0)' },
-          '50%':      { boxShadow: '0 0 0 6px rgba(220, 38, 38, 0.35)' }
+          '0%, 100%': { boxShadow: '0 0 0 0 rgb(var(--c-accent) / 0)' },
+          '50%':      { boxShadow: '0 0 0 6px rgb(var(--c-accent) / 0.35)' }
         }
       },
       animation: {
