@@ -4,7 +4,7 @@ A real-time POS-to-Kitchen-Display web app for small restaurants and cafes.
 One URL, three screens, real orders flowing live from counter to kitchen to
 table. No paper, no printers, no shouting across the pass.
 
-Live demo: **https://kds-app.onrender.com**
+Live demo: **https://kitchendisplay.onrender.com**
 
 ```
    Server (phone/tablet)        Express + Socket.IO + SQLite        Kitchen (tablet/wall)

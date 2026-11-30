@@ -1,42 +1,38 @@
 # Permanent deploy to Render.com (click-by-click)
 
-This gives you a permanent URL like `https://kds-app.onrender.com` that
+This gives you a permanent URL like `https://kitchendisplay.onrender.com` that
 runs 24/7. No commands, no terminal. Once deployed, you can close Kali forever
 or shut down your laptop - the URL still works.
 
 ---
 
-## Step 0 - Claim the clean hostname
+## Step 0 - Pick the name (this is your URL)
 
-Render gave the service the name `kds-app-5d6v`, with the random suffix
-because `kds-app` was taken at the time. That suffix is what makes the URL
-ugly, and it is free to change.
+Render's hostname is `<service-name>.onrender.com`, decided once when the
+service is created. Renaming a service later changes the dashboard name only,
+never the URL. So the name has to be right the first time.
 
-1. Open <https://dashboard.render.com> and click the KDS service.
-2. **Settings** in the left sidebar, then **General**.
-3. **Name**: change `kds-app-5d6v` to `kds-app` and save.
+If the name is already taken, Render appends a random suffix and you get
+`kds-app-abc123.onrender.com`. There is no way around that other than picking a
+name nobody has used before.
 
-`kds-app.onrender.com` is free right now, so the new name sticks. The old
-address stops answering, so update anything that points at it: the README,
-the portfolio's project card, and your own bookmarks.
+This account already used `kds-app`, so that name is burned and now always gets
+a suffix. The service therefore runs under a fresh name:
 
-The name is not cosmetic on Render. The hostname is
-`<service-name>.onrender.com`, full stop, so a clean service name is the
-whole trick. There is no way to get a clean subdomain on the free tier any
-other way, and the paid tier that lets you pick your own subdomain is $7 a
-month.
+    https://kitchendisplay.onrender.com
 
-If the name is taken when you try, Render appends a new suffix and you get
-`kds-app-abc123.onrender.com` again. Nothing you can do about that except
-try a different name.
+To rename an existing service: **Settings** in the left sidebar, then
+**General**, change **Name**, save. Just remember that a rename does not move
+the URL.
 
 ---
 
 **Free tier details:**
 - $0/month for the web service (spins down after 15 min of no traffic)
-- $0.25/month for 1GB persistent storage (so your SQLite database survives)
-  Total: ~$0.25/month, basically free. Only charged for hours the service is
-  actively running.
+- No persistent disk on the free plan. Render says "Disks are not supported for
+  free compute plans", so the SQLite file lives in the container and resets on
+  every redeploy. Demo accounts get reseeded on boot, so the app still works,
+  but real order history does not survive a deploy.
 - First request after a 15-min idle takes 30-60s to wake up. After that it's instant.
 
 **What you need (all free):**
@@ -183,7 +179,7 @@ Back in the Render dashboard in your browser:
 4. Find the `kds-app` repo in the list -> click **Connect** next to it
 
 Now fill in the form (Render should auto-fill some):
-- **Name**: `kds-app` (this becomes your URL: `kds-app.onrender.com`)
+- **Name**: `kitchendisplay` (this becomes your URL: `kitchendisplay.onrender.com`)
 - **Region**: **Singapore** (closest to Philippines, fastest)
 - **Branch**: `main`
 - **Runtime**: **Node**
@@ -198,10 +194,8 @@ Scroll down to **Advanced**:
   - Key: `KDS_ADMIN_PASSWORD`
   - Value: type any long random string. This is the admin login. It is never
     the password in the README, because the README is public.
-- **Add Disk**:
-  - Name: `kds-data`
-  - Mount Path: `/opt/render/project/src/server/data`
-  - Size: `1` GB
+- **Add Disk**: not available on the free plan, skip it. See the free tier
+  notes in Step 0 for what that means for the database.
 
 Click **Create Web Service**.
 
@@ -217,13 +211,13 @@ You'll see a page with logs scrolling. You'll know it's done when:
 ==> Your service is live 🎉
 ```
 
-Your permanent URL is at the top: `https://kds-app.onrender.com`
+Your permanent URL is at the top: `https://kitchendisplay.onrender.com`
 
 ---
 
 ## Step 8 - Verify it works
 
-1. Open `https://kds-app.onrender.com` in any browser
+1. Open `https://kitchendisplay.onrender.com` in any browser
 2. Should see the KDS login page (no ngrok warning, clean)
 3. Sign in as `server` / `ServerPass!2026-KDS`
 4. Done - your app is permanently online
