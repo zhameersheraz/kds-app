@@ -81,7 +81,13 @@ router.post('/signup', (req, res) => {
 });
 
 router.get('/me', verify, (req, res) => {
-  res.json({ user: req.user });
+  // req.user is the JWT payload ({ sub, name, role, username, iat, exp }).
+  // Login and signup return { id, name, username, role }, and the client
+  // compares user.id against order.server_id on socket events. Returning the
+  // raw payload left user.id undefined after a reload, so the server screens
+  // silently ignored every order_status_update until the next sign-in.
+  const { sub, name, username, role } = req.user;
+  res.json({ user: { id: sub, name, username, role } });
 });
 
 module.exports = router;
