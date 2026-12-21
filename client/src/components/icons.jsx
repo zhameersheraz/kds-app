@@ -59,6 +59,7 @@ export const IconChevronRight = (p) => base({ ...p, children: <path d="m9 18 6-6
 export const IconChevronLeft  = (p) => base({ ...p, children: <path d="m15 18-6-6 6-6" /> });
 export const IconArrowRight   = (p) => base({ ...p, children: <><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></> });
 export const IconArrowLeft    = (p) => base({ ...p, children: <><path d="M19 12H5" /><path d="m12 19-7-7 7-7" /></> });
+export const IconArrowUpRight = (p) => base({ ...p, children: <><path d="M7 17 17 7" /><path d="M8 7h9v9" /></> });
 
 export const IconPrinter = (p) => base({
   ...p,

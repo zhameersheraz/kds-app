@@ -6,10 +6,9 @@ import { useToast } from '../lib/toast';
 import { useSocketEvent } from '../lib/useSocketEvent';
 import TopBar from '../components/TopBar';
 import StatusBadge from '../components/StatusBadge';
-import { useCurrency, fmt } from '../lib/currency';
+import { useCurrency, formatMoney } from '../lib/currency';
 import { elapsedLabel } from '../lib/format';
 import { IconRefresh, IconList, IconChart } from '../components/icons';
-
 
 export default function Admin() {
   const toast = useToast();
@@ -32,18 +31,18 @@ export default function Admin() {
     <div className="min-h-screen flex flex-col">
       <TopBar
         title="Admin"
-        subtitle={sales ? `${sales.totals.orders} orders today - ${fmt(sales.totals.revenue)} revenue` : 'Loading...'}
+        subtitle={sales ? `${sales.totals.orders} orders today · ${formatMoney(sales.totals.revenue, cur)} revenue` : 'Loading...'}
         right={
-          <button onClick={loadAll} className="btn-ghost text-xs gap-1.5" title="Refresh">
-            <IconRefresh size={14} /> Refresh
+          <button onClick={loadAll} className="btn-ghost btn-sm" title="Refresh">
+            <IconRefresh size={13} /> Refresh
           </button>
         }
       />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 space-y-5">
-        <nav className="flex items-center gap-6 border-b" style={{ borderColor: 'rgb(var(--c-line))' }}>
-          <Tab active={tab === 'overview'} onClick={() => setTab('overview')} icon={<IconChart size={14} />}>Overview</Tab>
-          <Tab active={tab === 'orders'}   onClick={() => setTab('orders')}   icon={<IconList size={14}  />}>Orders</Tab>
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-5 space-y-6">
+        <nav className="flex items-center gap-6 border-b border-line">
+          <Tab active={tab === 'overview'} onClick={() => setTab('overview')} icon={<IconChart size={13} />}>Overview</Tab>
+          <Tab active={tab === 'orders'}   onClick={() => setTab('orders')}   icon={<IconList size={13}  />}>Orders</Tab>
         </nav>
 
         {tab === 'overview' && sales ? (
@@ -63,8 +62,8 @@ function Tab({ active, onClick, icon, children }) {
     <button
       onClick={onClick}
       className={
-        'flex items-center gap-1.5 py-2 -mb-px text-sm font-medium uppercase tracking-wider border-b-2 transition ' +
-        (active ? 'border-accent text-current' : 'border-transparent opacity-50 hover:opacity-100')
+        'flex items-center gap-1.5 py-2.5 -mb-px border-b-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors ' +
+        (active ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink')
       }
     >
       {icon} {children}
@@ -75,46 +74,67 @@ function Tab({ active, onClick, icon, children }) {
 function Overview({ sales, cur }) {
   const { totals, byStatus, week, topItems } = sales;
   const cards = [
-    { label: "Today's orders",  value: totals.orders,                       size: 'sm' },
-    { label: "Today's revenue", value: fmt(totals.revenue),    size: 'lg' },
-    { label: 'Pending now',     value: byStatus.find((b) => b.status === 'pending')?.count   || 0, size: 'sm' },
-    { label: 'Preparing now',   value: byStatus.find((b) => b.status === 'preparing')?.count || 0, size: 'sm' }
+    { label: "Today's orders",  value: totals.orders,                       size: 'sm', tone: 'light' },
+    { label: "Today's revenue", value: formatMoney(totals.revenue, cur),    size: 'lg', tone: 'dark'  },
+    { label: 'Pending now',     value: byStatus.find((b) => b.status === 'pending')?.count   || 0, size: 'sm', tone: 'light' },
+    { label: 'Preparing now',   value: byStatus.find((b) => b.status === 'preparing')?.count || 0, size: 'sm', tone: 'light' }
   ];
+  const maxRev = Math.max(...(topItems || []).map((i) => i.revenue), 1);
+
   return (
     <>
       <section>
-        <h2 className="text-[10px] uppercase tracking-widest opacity-60 mb-2">Today at a glance</h2>
+        <h2 className="label mb-2.5">Today at a glance</h2>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {cards.map((c) => (
-            <div key={c.label} className="card p-3 sm:p-4 min-w-0">
-              <div className="text-[10px] uppercase tracking-widest opacity-60 truncate">{c.label}</div>
-              <div className={
-                'font-display font-bold mt-1 mono tabular-nums truncate ' +
-                (c.size === 'lg' ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl')
-              }>{c.value}</div>
+            <div
+              key={c.label}
+              className={
+                'p-4 min-w-0 ' +
+                (c.tone === 'dark' ? 'card !bg-ink !border-ink text-paper' : 'card')
+              }
+            >
+              <div className={'label truncate ' + (c.tone === 'dark' ? '!text-paper/55' : '')}>{c.label}</div>
+              <div
+                className={
+                  'display mt-2 tabular-nums truncate ' +
+                  (c.tone === 'dark' ? 'text-accent ' : '') +
+                  (c.size === 'lg' ? 'text-[22px] sm:text-[26px] leading-none pt-1' : 'text-[30px] sm:text-[34px] leading-none')
+                }
+              >
+                {c.value}
+              </div>
             </div>
           ))}
         </div>
       </section>
 
       <section>
-        <h2 className="text-[10px] uppercase tracking-widest opacity-60 mb-2">Last 7 days</h2>
-        <div className="card p-4">
+        <h2 className="label mb-2.5">Last 7 days</h2>
+        <div className="card p-4 sm:p-5">
           <Spark week={week} cur={cur} />
         </div>
       </section>
 
       {topItems && topItems.length > 0 ? (
         <section>
-          <h2 className="text-[10px] uppercase tracking-widest opacity-60 mb-2">Top items today</h2>
-          <div className="card p-4">
-            <ol className="space-y-1.5 text-sm">
+          <h2 className="label mb-2.5">Top items today</h2>
+          <div className="card px-4 sm:px-5 py-2">
+            <ol className="divide-y divide-line">
               {topItems.map((it, i) => (
-                <li key={it.name} className="flex items-center gap-3">
-                  <span className="w-5 opacity-40 mono">{i + 1}.</span>
-                  <span className="flex-1">{it.name}</span>
-                  <span className="opacity-60 mono">{it.qty} sold</span>
-                  <span className="font-semibold mono tabular-nums">{fmt(it.revenue)}</span>
+                <li key={it.name} className="py-3">
+                  <div className="flex items-baseline gap-3">
+                    <span className="font-mono text-[11px] text-faint w-5 tabular-nums">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="flex-1 text-[13.5px] font-medium truncate">{it.name}</span>
+                    <span className="font-mono text-[11px] text-muted whitespace-nowrap">{it.qty} sold</span>
+                    <span className="font-mono text-[13px] font-semibold tabular-nums w-24 text-right">{formatMoney(it.revenue, cur)}</span>
+                  </div>
+                  <div className="ml-8 mt-2 h-1 rounded-full bg-line overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-ink"
+                      style={{ width: `${Math.max(4, (it.revenue / maxRev) * 100)}%` }}
+                    />
+                  </div>
                 </li>
               ))}
             </ol>
@@ -126,24 +146,47 @@ function Overview({ sales, cur }) {
 }
 
 function Spark({ week, cur }) {
-  if (!week || week.length === 0) return <div className="text-sm opacity-50">No data yet</div>;
-  const max = Math.max(...week.map((d) => d.revenue), 1);
-  const W = 600, H = 80, PAD = 8;
-  const stepX = (W - PAD * 2) / Math.max(1, week.length - 1);
-  const points = week.map((d, i) => {
-    const x = PAD + i * stepX;
-    const y = H - PAD - (d.revenue / max) * (H - PAD * 2);
+  if (!week || week.length === 0) {
+    return <div className="text-[13px] text-muted">No data yet</div>;
+  }
+  // The API only returns days that had orders. Pad the series to a continuous
+  // 7-day window (UTC, matching SQLite's date('now')) so the line always reads
+  // as a week, even on a fresh database with a single day of sales.
+  const byDay = {};
+  for (const d of week) byDay[d.day] = d;
+  const now = new Date();
+  const base = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const key = new Date(base - i * 86400000).toISOString().slice(0, 10);
+    const hit = byDay[key];
+    days.push({ day: key, orders: hit ? hit.orders : 0, revenue: hit ? Number(hit.revenue) : 0 });
+  }
+  const total = days.reduce((acc, d) => acc + d.revenue, 0);
+  const max = Math.max(...days.map((d) => d.revenue), 1);
+  const W = 600, H = 80, PAD_X = 24, PAD_Y = 12;
+  const stepX = (W - PAD_X * 2) / Math.max(1, days.length - 1);
+  const points = days.map((d, i) => {
+    const x = PAD_X + i * stepX;
+    const y = PAD_Y + (1 - d.revenue / max) * (H - PAD_Y * 2);
     return [x, y];
   });
-  const path = points.map((p, i) => (i === 0 ? 'M' : 'L') + p[0] + ',' + p[1]).join(' ');
+  const line = points.map((p, i) => (i === 0 ? 'M' : 'L') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+  const area = line + ` L${points[points.length - 1][0].toFixed(1)},${H} L${points[0][0].toFixed(1)},${H} Z`;
   return (
     <div>
-      <svg viewBox={`0 0 ${W} ${H + 28}`} className="w-full h-24" preserveAspectRatio="none">
-        <path d={path} fill="none" stroke="currentColor" strokeWidth="2" />
+      <div className="flex items-baseline justify-between gap-3 mb-2">
+        <span className="text-[11.5px] text-muted">Daily revenue</span>
+        <span className="font-mono text-[12.5px] font-semibold tabular-nums">{formatMoney(total, cur)}</span>
+      </div>
+      <svg viewBox={`0 0 ${W} ${H + 26}`} className="w-full h-auto" role="img" aria-label="Revenue over the last 7 days">
+        <line x1={PAD_X} y1={H} x2={W - PAD_X} y2={H} className="stroke-line" strokeWidth="1" />
+        <path d={area} className="fill-accent" opacity="0.16" />
+        <path d={line} fill="none" className="stroke-ink" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
         {points.map(([x, y], i) => (
           <g key={i}>
-            <circle cx={x} cy={y} r="3" fill="currentColor" />
-            <text x={x} y={H + 18} fontSize="10" textAnchor="middle" fill="currentColor" opacity="0.6">{week[i].day.slice(5)}</text>
+            <circle cx={x} cy={y} r="3.5" className="fill-card stroke-ink" strokeWidth="2" />
+            <text x={x} y={H + 17} fontSize="10" textAnchor="middle" className="fill-muted font-mono">{days[i].day.slice(5)}</text>
           </g>
         ))}
       </svg>
@@ -154,10 +197,10 @@ function Spark({ week, cur }) {
 function OrdersTable({ orders, status, setStatus, cur }) {
   return (
     <section>
-      <div className="flex items-center gap-3 mb-3">
-        <h2 className="text-[10px] uppercase tracking-widest opacity-60">Filter by status</h2>
+      <div className="flex items-center flex-wrap gap-3 mb-3.5">
+        <h2 className="label">Filter by status</h2>
         <select
-          className="input py-1 text-sm w-auto"
+          className="h-9 px-3 pr-8 rounded-[10px] border border-line bg-card text-[13px] font-medium focus:outline-none focus:border-ink focus:ring-2 focus:ring-accent/40"
           value={status}
           onChange={(e) => setStatus(e.target.value)}
         >
@@ -168,37 +211,37 @@ function OrdersTable({ orders, status, setStatus, cur }) {
           <option value="served">Served</option>
           <option value="cancelled">Cancelled</option>
         </select>
-        <span className="text-xs opacity-50 mono">{orders.length} rows</span>
+        <span className="font-mono text-[11px] text-muted ml-auto">{orders.length} {orders.length === 1 ? 'row' : 'rows'}</span>
       </div>
 
       {orders.length === 0 ? (
-        <div className="card p-8 text-center text-sm opacity-50">No orders match the current filter.</div>
+        <div className="card p-10 text-center text-[13px] text-muted">No orders match the current filter.</div>
       ) : (
         <div className="card overflow-x-auto">
-          <table className="min-w-full text-sm">
-            <thead className="text-[10px] uppercase tracking-widest opacity-60 border-b" style={{ borderColor: 'rgb(var(--c-line))' }}>
+          <table className="min-w-full text-[13px]">
+            <thead className="border-b border-line bg-paper/60">
               <tr>
-                <th className="text-left  px-3 py-2">Table</th>
-                <th className="text-left  px-3 py-2">Server</th>
-                <th className="text-left  px-3 py-2">Items</th>
-                <th className="text-right px-3 py-2">Total</th>
-                <th className="text-left  px-3 py-2">Status</th>
-                <th className="text-left  px-3 py-2">Age</th>
-                <th className="text-left  px-3 py-2">Created</th>
+                <th className="text-left  px-4 py-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted">Table</th>
+                <th className="text-left  px-4 py-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted">Server</th>
+                <th className="text-left  px-4 py-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted">Items</th>
+                <th className="text-right px-4 py-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted">Total</th>
+                <th className="text-left  px-4 py-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted">Status</th>
+                <th className="text-left  px-4 py-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted">Age</th>
+                <th className="text-left  px-4 py-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted">Created</th>
               </tr>
             </thead>
-            <tbody className="divide-y" style={{ borderColor: 'rgb(var(--c-line))' }}>
+            <tbody className="divide-y divide-line">
               {orders.map((o) => (
-                <tr key={o.id} className="hover:bg-ink/[0.02]">
-                  <td className="px-3 py-2 font-display font-bold">#{o.table_number}</td>
-                  <td className="px-3 py-2">{o.server_name}</td>
-                  <td className="px-3 py-2 max-w-[260px] truncate opacity-70">
+                <tr key={o.id} className="hover:bg-ink/[0.03] transition-colors">
+                  <td className="px-4 py-2.5 display text-[15px]">#{o.table_number}</td>
+                  <td className="px-4 py-2.5">{o.server_name}</td>
+                  <td className="px-4 py-2.5 max-w-[260px] truncate text-muted">
                     {o.items.map((i) => `${i.qty}x ${i.name}`).join(', ')}
                   </td>
-                  <td className="px-3 py-2 text-right font-semibold mono tabular-nums">{fmt(o.total)}</td>
-                  <td className="px-3 py-2"><StatusBadge status={o.status} /></td>
-                  <td className="px-3 py-2 mono text-xs opacity-60">{elapsedLabel(o.created_at, o.status === 'served' ? o.updated_at : null)}</td>
-                  <td className="px-3 py-2 text-xs opacity-60 mono">{(o.created_at || '').replace('T', ' ').slice(0, 16)}</td>
+                  <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums">{formatMoney(o.total, cur)}</td>
+                  <td className="px-4 py-2.5"><StatusBadge status={o.status} /></td>
+                  <td className="px-4 py-2.5 font-mono text-[11.5px] text-muted">{elapsedLabel(o.created_at, o.status === 'served' ? o.updated_at : null)}</td>
+                  <td className="px-4 py-2.5 font-mono text-[11.5px] text-muted">{(o.created_at || '').replace('T', ' ').slice(0, 16)}</td>
                 </tr>
               ))}
             </tbody>

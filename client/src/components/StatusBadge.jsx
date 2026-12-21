@@ -1,17 +1,29 @@
+// Status pill. Colour carries the state: amber waiting, ink on the stove,
+// green ready to run, muted served, red cancelled.
+
 import React from 'react';
 import { statusLabel } from '../lib/format';
 
-const styles = {
-  pending:   'border-ink/40 opacity-80',
-  preparing: 'border-ink',
-  ready:     'border-accent text-accent',
-  served:    'bg-ink text-paper border-ink',
-  cancelled: 'border-accent/40 text-accent/60 line-through'
+const STYLES = {
+  pending:   'border-accent/70 bg-accent/20 text-ink',
+  preparing: 'border-ink bg-ink text-paper',
+  ready:     'border-ok bg-ok text-white',
+  served:    'border-line bg-transparent text-muted',
+  cancelled: 'border-hot/50 bg-transparent text-hot line-through'
 };
 
-export default function StatusBadge({ status }) {
+const DOTS = {
+  pending:   'bg-accent',
+  preparing: 'bg-accent',
+  ready:     'bg-white',
+  served:    'bg-faint',
+  cancelled: 'bg-hot'
+};
+
+export default function StatusBadge({ status, className = '' }) {
   return (
-    <span className={'chip border ' + (styles[status] || 'border-ink/40')}>
+    <span className={'chip ' + (STYLES[status] || STYLES.pending) + ' ' + className}>
+      <i className={'h-1.5 w-1.5 rounded-full ' + (DOTS[status] || DOTS.pending)} aria-hidden />
       {statusLabel(status)}
     </span>
   );

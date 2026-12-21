@@ -22,7 +22,7 @@ export default function KDS() {
 
   useSocketEvent('new_order', (order) => {
     setOrders((cur) => cur.find((o) => o.id === order.id) ? cur : [...cur, order]);
-    toast.info(`New ticket - table ${order.table_number}`, `${order.items.length} item${order.items.length === 1 ? '' : 's'}`);
+    toast.info(`New ticket · table ${order.table_number}`, `${order.items.length} item${order.items.length === 1 ? '' : 's'}`);
     chime(2);
   });
 
@@ -62,30 +62,27 @@ export default function KDS() {
     preparing: grouped.preparing.length,
     ready:     grouped.ready.length
   };
+  const total = counts.pending + counts.preparing + counts.ready;
 
   return (
     <div className="min-h-screen flex flex-col">
       <TopBar
         title="Kitchen Display"
-        subtitle={`${counts.pending + counts.preparing + counts.ready} active - ${counts.ready} ready to run`}
+        subtitle={`${total} active · ${counts.ready} ready to run`}
         right={
           <button
             onClick={() => api.activeOrders().then(setOrders).catch(() => {})}
-            className="btn-ghost text-xs gap-1.5"
+            className="btn-ghost btn-sm"
             title="Refresh"
           >
-            <IconRefresh size={14} /> Refresh
+            <IconRefresh size={13} /> Refresh
           </button>
         }
       />
 
-      <main className="flex-1 w-full max-w-[1400px] mx-auto px-3 sm:px-4 py-4">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Rail
-            title="Pending"
-            count={counts.pending}
-            tone="muted"
-          >
+      <main className="flex-1 w-full max-w-[1400px] mx-auto px-3 sm:px-5 py-4 sm:py-5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 items-start">
+          <Rail title="Pending" count={counts.pending} tone="pending">
             {grouped.pending.length === 0
               ? <RailEmpty label="Nothing waiting" />
               : grouped.pending.map((o) => (
@@ -94,11 +91,7 @@ export default function KDS() {
             }
           </Rail>
 
-          <Rail
-            title="Preparing"
-            count={counts.preparing}
-            tone="default"
-          >
+          <Rail title="Preparing" count={counts.preparing} tone="preparing">
             {grouped.preparing.length === 0
               ? <RailEmpty label="Nothing on the stove" />
               : grouped.preparing.map((o) => (
@@ -107,11 +100,7 @@ export default function KDS() {
             }
           </Rail>
 
-          <Rail
-            title="Ready to serve"
-            count={counts.ready}
-            tone="accent"
-          >
+          <Rail title="Ready to serve" count={counts.ready} tone="ready">
             {grouped.ready.length === 0
               ? <RailEmpty label="Nothing on the pass" />
               : grouped.ready.map((o) => (
@@ -130,18 +119,25 @@ function byAge(a, b) {
          new Date(b.created_at.replace(' ', 'T') + 'Z');
 }
 
+const RAIL_TONE = {
+  pending:   'bg-accent',
+  preparing: 'bg-ink',
+  ready:     'bg-ok'
+};
+
 function Rail({ title, count, tone, children }) {
-  const headTone =
-    tone === 'accent' ? 'text-accent' :
-    tone === 'muted'  ? 'opacity-60'   :
-                        '';
   return (
-    <section className="flex flex-col min-w-0 bg-paper/40 border border-line rounded-md">
-      <header className="flex items-baseline justify-between gap-3 px-3 py-2 border-b border-line sticky top-0 bg-paper/95 backdrop-blur">
-        <h2 className={'font-display text-lg ' + headTone}>{title}</h2>
-        <span className="text-xs opacity-60 mono tabular-nums">{count} {count === 1 ? 'ticket' : 'tickets'}</span>
+    <section className="flex flex-col min-w-0 bg-card/50 border border-line rounded-[14px]">
+      <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-line md:sticky md:top-[57px] z-10 bg-paper/95 backdrop-blur-md rounded-t-[14px]">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className={'h-2 w-2 rounded-full shrink-0 ' + (RAIL_TONE[tone] || RAIL_TONE.preparing)} aria-hidden />
+          <h2 className="display text-[17px] truncate">{title}</h2>
+        </div>
+        <span className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted tabular-nums shrink-0">
+          {count} {count === 1 ? 'ticket' : 'tickets'}
+        </span>
       </header>
-      <div className="flex-1 p-2 sm:p-3 space-y-3 min-h-[120px]">
+      <div className="flex-1 p-2.5 sm:p-3 space-y-3 min-h-[120px]">
         {children}
       </div>
     </section>
@@ -150,8 +146,8 @@ function Rail({ title, count, tone, children }) {
 
 function RailEmpty({ label }) {
   return (
-    <div className="border border-dashed border-line rounded p-4 text-center text-xs opacity-40">
-      {label}
+    <div className="border border-dashed border-line rounded-[12px] px-4 py-8 text-center">
+      <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-faint">{label}</div>
     </div>
   );
 }

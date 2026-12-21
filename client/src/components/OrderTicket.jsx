@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { fmt } from '../lib/currency';
-import { IconPlus, IconMinus, IconClose } from './icons';
+import { IconPlus, IconMinus, IconClose, IconReceipt } from './icons';
 
 export default function OrderTicket({ tableNumber, setTableNumber, lines, setLines, notes, setNotes, onSubmit, busy }) {
   const [confirming, setConfirming] = useState(false);
@@ -33,60 +33,70 @@ export default function OrderTicket({ tableNumber, setTableNumber, lines, setLin
   }
 
   return (
-    <aside className="card flex flex-col h-full overflow-hidden">
-      <div className="px-4 py-3 border-b space-y-3" style={{ borderColor: 'rgb(var(--c-line))' }}>
+    <aside className="ticket flex flex-col h-full overflow-hidden">
+      <div className="px-4 pt-4 pb-3.5 border-b border-line space-y-3">
+        <div className="flex items-center justify-between">
+          <span className="label">Order ticket</span>
+          <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-faint">
+            {lines.length} {lines.length === 1 ? 'line' : 'lines'}
+          </span>
+        </div>
+
         <label className="block">
-          <span className="block text-[10px] uppercase tracking-widest opacity-60 mb-1">Table or customer</span>
+          <span className="label block mb-1.5">Table or customer</span>
           <input
             value={tableNumber}
             onChange={(e) => setTableNumber(e.target.value)}
             inputMode="numeric"
             placeholder="7"
-            className="input mono text-lg"
+            className="field font-mono text-[20px] font-semibold h-12"
           />
         </label>
+
         <label className="block">
-          <span className="block text-[10px] uppercase tracking-widest opacity-60 mb-1">Order note</span>
+          <span className="label block mb-1.5">Order note</span>
           <input
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Optional - allergies, special requests"
-            className="input"
+            placeholder="Optional: allergies, special requests"
+            className="field h-10 text-[13.5px]"
           />
         </label>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+      <div className="flex-1 overflow-y-auto px-4 py-3.5 space-y-3">
         {empty ? (
-          <div className="text-center text-sm opacity-50 py-12">
-            No items yet. Tap the menu to start an order.
+          <div className="border border-dashed border-line rounded-[12px] py-10 px-4 text-center">
+            <IconReceipt size={22} className="mx-auto text-faint" />
+            <div className="mt-2 text-[13px] text-muted">No items yet.</div>
+            <div className="text-[11.5px] text-faint mt-0.5">Tap the menu to start an order.</div>
           </div>
         ) : (
           lines.map((l, i) => (
-            <div key={l.id} className="border-b pb-3" style={{ borderColor: 'rgb(var(--c-line))' }}>
+            <div key={l.id} className="pb-3 border-b border-line last:border-0 last:pb-0">
               <div className="flex items-center gap-2">
-                <div className="flex items-center border" style={{ borderColor: 'rgb(var(--c-line))' }}>
+                <div className="flex items-center h-8 rounded-[8px] border border-line bg-card overflow-hidden shrink-0">
                   <button
-                    className="px-2 py-1 hover:bg-ink/5"
+                    className="h-full px-2 text-muted hover:bg-ink/[0.06] hover:text-ink transition-colors"
                     onClick={() => setQty(i, l.qty - 1)}
                     aria-label="Decrease"
-                  ><IconMinus size={14} /></button>
-                  <span className="px-2 min-w-[2rem] text-center mono text-sm font-semibold tabular-nums">{l.qty}</span>
+                  ><IconMinus size={13} /></button>
+                  <span className="px-1 min-w-[24px] text-center font-mono text-[12.5px] font-semibold tabular-nums">{l.qty}</span>
                   <button
-                    className="px-2 py-1 hover:bg-ink/5"
+                    className="h-full px-2 text-muted hover:bg-ink/[0.06] hover:text-ink transition-colors"
                     onClick={() => setQty(i, l.qty + 1)}
                     aria-label="Increase"
-                  ><IconPlus size={14} /></button>
+                  ><IconPlus size={13} /></button>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium leading-snug truncate">{l.name}</div>
-                  <div className="text-[11px] opacity-60 mono">{fmt(l.price)} each</div>
+                  <div className="text-[13.5px] font-medium leading-snug truncate">{l.name}</div>
+                  <div className="font-mono text-[10.5px] text-muted">{fmt(l.price)} each</div>
                 </div>
-                <div className="text-sm mono font-semibold tabular-nums">
+                <div className="font-mono text-[13px] font-semibold tabular-nums shrink-0">
                   {fmt(l.price * l.qty)}
                 </div>
                 <button
-                  className="opacity-40 hover:opacity-100 hover:text-accent"
+                  className="text-faint hover:text-hot transition-colors shrink-0 p-0.5"
                   onClick={() => remove(i)}
                   aria-label="Remove"
                 ><IconClose size={14} /></button>
@@ -95,22 +105,21 @@ export default function OrderTicket({ tableNumber, setTableNumber, lines, setLin
                 value={l.notes || ''}
                 onChange={(e) => setNote(i, e.target.value)}
                 placeholder="Special instructions"
-                className="input mt-2 text-xs py-1"
+                className="field mt-2 h-8 text-[12px] px-2.5 rounded-[8px]"
               />
             </div>
           ))
         )}
       </div>
 
-      <div className="px-4 py-3 border-t space-y-2" style={{ borderColor: 'rgb(var(--c-line))', background: 'rgb(var(--c-paper))' }}>
-        <div className="flex justify-between text-sm">
-          <span className="opacity-60">Subtotal</span>
-          <span className="mono">{fmt(subtotal)}</span>
+      <div className="px-4 py-3.5 border-t border-line bg-paper/60 space-y-2">
+        <div className="flex justify-between text-[13px] text-muted">
+          <span>Subtotal</span>
+          <span className="font-mono text-ink">{fmt(subtotal)}</span>
         </div>
-        <div className="rule my-1" />
-        <div className="flex justify-between text-lg font-display font-bold">
-          <span>Total</span>
-          <span className="mono">{fmt(total)}</span>
+        <div className="tear pt-2 flex items-baseline justify-between">
+          <span className="display text-[20px]">Total</span>
+          <span className="font-mono text-[19px] font-bold tabular-nums">{fmt(total)}</span>
         </div>
 
         <div className="flex gap-2 pt-2">

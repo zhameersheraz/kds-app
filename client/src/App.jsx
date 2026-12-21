@@ -5,6 +5,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './lib/store';
 import { ToastProvider } from './lib/toast';
 import { CurrencyProvider } from './lib/currency';
+import { Mark } from './components/Brand';
 
 import Landing from './pages/Landing';
 import Login from './pages/Login';
@@ -25,8 +26,9 @@ function RequireAuth({ children, roles }) {
 
 function FullScreenSpinner() {
   return (
-    <div className="h-screen w-screen flex items-center justify-center opacity-40">
-      <div className="animate-pulse">Loading...</div>
+    <div className="h-screen w-screen flex flex-col items-center justify-center gap-3 bg-paper">
+      <Mark size={36} className="animate-blink" />
+      <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">Loading</span>
     </div>
   );
 }

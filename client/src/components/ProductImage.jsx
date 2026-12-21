@@ -1,7 +1,7 @@
 // Product photo component.
 // Renders a real food photo from the URL stored in the menu item.
 // On any error (offline, blocked CDN, broken URL) falls back to a clean
-// labeled placeholder so the UI never breaks.
+// labelled placeholder so the UI never breaks.
 
 import React, { useState } from 'react';
 
@@ -31,15 +31,13 @@ export default function ProductImage({ image, name, className = '' }) {
 function Placeholder({ name, className = '' }) {
   // Generate a stable color from the name so the placeholder is consistent.
   const hue = hashHue(name || 'x');
-  const bg = `hsl(${hue}, 22%, 88%)`;
-  const bgDark = `hsl(${hue}, 14%, 22%)`;
+  const bg = `hsl(${hue}, 24%, 88%)`;
   return (
     <div
       className={'w-full h-full grid place-items-center ' + className}
-      style={{ background: 'var(--ph-bg, ' + bg + ')' }}
+      style={{ background: bg }}
     >
-      <style>{`.dark .ph-${hashHue(name)} { background: ${bgDark} !important; }`}</style>
-      <span className="font-display text-xs uppercase tracking-widest text-ink/70 text-center px-2">
+      <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] leading-relaxed text-ink/55 text-center px-2">
         {name}
       </span>
     </div>

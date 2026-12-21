@@ -47,13 +47,20 @@ export function CurrencyProvider({ children }) {
 
 export function useCurrency() { return useContext(CurrencyCtx); }
 
+// Format a PHP amount using the given currency. Pure - safe to call inside
+// loops and callbacks, unlike the fmt() hook below.
+export function formatMoney(amount, cur) {
+  const c = cur || CURRENCIES.PHP;
+  const php = Number(amount || 0);
+  const display = c.convert(php);
+  const s = display.toLocaleString(c.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return c.code === 'PHP' ? 'PHP ' + s : c.symbol + s;
+}
+
 // Format a PHP amount using the active currency.
 // All money in the database is PHP. USD is a converted display only.
 export function fmt(amount) {
   const ctx = useContext(CurrencyCtx);
   const cur = (ctx && ctx.cur) || CURRENCIES.PHP;
-  const php = Number(amount || 0);
-  const display = cur.convert(php);
-  const s = display.toLocaleString(cur.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return cur.code === 'PHP' ? 'PHP ' + s : cur.symbol + s;
+  return formatMoney(amount, cur);
 }

@@ -1,16 +1,22 @@
-// Landing page - shown to anyone visiting the site before login.
-// Hero with KDS explainer, how-it-works, features. Uses layered SVGs with
-// perspective transforms for a 3D feel without any heavy deps.
-// v6.2: smooth-scroll anchors, IntersectionObserver fade-ins, back-to-top.
+// Landing page, shown to anyone visiting before login.
+// The hero carries a live board preview built from real markup, not an
+// illustration. Everything below it is the actual app: screenshots from the
+// running build, the pipeline it follows, and what it does.
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import Brand, { Mark } from '../components/Brand';
+import { clockNow } from '../lib/format';
+import {
+  IconArrowRight, IconArrowUpRight, IconBell, IconChart, IconKitchen,
+  IconPrinter, IconReceipt, IconServer, IconUser
+} from '../components/icons';
 
 export default function Landing() {
   const [showTop, setShowTop] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setShowTop(window.scrollY > 400);
+    const onScroll = () => setShowTop(window.scrollY > 480);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
@@ -26,9 +32,9 @@ export default function Landing() {
 
   return (
     <div className="min-h-screen bg-paper text-ink">
-      <Nav onNav={scrollToId} onTop={scrollTop} />
+      <Nav onNav={scrollToId} />
       <Hero />
-      <Explainer />
+      <Pipeline />
       <Screens />
       <HowItWorks />
       <Features />
@@ -38,40 +44,44 @@ export default function Landing() {
   );
 }
 
-function Nav({ onNav, onTop }) {
+function Nav({ onNav }) {
   const links = [
-    { id: 'about', label: 'About' },
+    { id: 'about', label: 'Overview' },
     { id: 'screens', label: 'The screens' },
     { id: 'how', label: 'How it works' },
-    { id: 'features', label: 'Features' },
+    { id: 'features', label: 'Features' }
   ];
   return (
-    <header className="sticky top-0 z-30 bg-paper/85 backdrop-blur border-b border-line">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center gap-6">
-        <button onClick={onTop} className="font-display text-lg font-bold tracking-tight shrink-0">
-          <span className="inline-block border-l-2 border-accent pl-2">KDS</span>
-          <span className="ml-2 opacity-50 text-sm hidden sm:inline">/ Kitchen Display</span>
-        </button>
-        <nav className="hidden md:flex items-center gap-6 text-sm ml-6">
+    <header className="sticky top-0 z-30 border-b border-line bg-paper/85 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
+        <Brand to="/landing" sub="Kitchen Display System" size={28} />
+        <nav className="ml-4 hidden items-center gap-6 md:flex" aria-label="Sections">
           {links.map((l) => (
-            <button key={l.id} onClick={() => onNav(l.id)} className="opacity-70 hover:opacity-100 transition">
+            <button
+              key={l.id}
+              onClick={() => onNav(l.id)}
+              className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink"
+            >
               {l.label}
             </button>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-2 shrink-0">
-          <Link to="/login"  className="btn-quiet text-sm">Sign in</Link>
-          <Link to="/signup" className="btn-primary text-sm">Get started</Link>
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <Link to="/login" className="btn-quiet btn-sm">Sign in</Link>
+          <Link to="/signup" className="btn-primary btn-sm">Get started</Link>
         </div>
       </div>
 
-      {/* The section links used to exist only above md, so on a phone the
-          header had no way to reach any of the three sections. A second
-          scrollable row keeps them reachable without a hamburger menu. */}
-      <nav className="md:hidden border-t border-line/60 overflow-x-auto">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-10 flex items-center gap-5 text-xs whitespace-nowrap">
+      {/* Below md the section links move to their own scrollable row so a
+          phone can still reach every section without a hamburger. */}
+      <nav className="overflow-x-auto border-t border-line/70 md:hidden" aria-label="Sections">
+        <div className="mx-auto flex h-10 max-w-6xl items-center gap-5 whitespace-nowrap px-4 sm:px-6">
           {links.map((l) => (
-            <button key={l.id} onClick={() => onNav(l.id)} className="opacity-70 hover:opacity-100 transition">
+            <button
+              key={l.id}
+              onClick={() => onNav(l.id)}
+              className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-muted transition-colors hover:text-ink"
+            >
               {l.label}
             </button>
           ))}
@@ -81,21 +91,20 @@ function Nav({ onNav, onTop }) {
   );
 }
 
-// One scroll listener and one animation frame for the whole page, not one
-// per revealed element. The elements waiting are held in a single set.
+// One scroll listener and one animation frame for the whole page, not one per
+// revealed element. The elements waiting are held in a single set.
 const waiting = new Set();
 let frame = 0;
 let listening = false;
 
 function pump() {
   frame = 0;
-  const limit = window.innerHeight * 0.92;
+  const limit = window.innerHeight * 0.94;
   for (const node of Array.from(waiting)) {
-    // The top edge above the limit, not "intersecting". An element the reader
-    // has already scrolled past is above the viewport, and an observer that
-    // only fires on intersection never reports it, so anything skipped over
-    // stayed at zero opacity forever. Dragging the scrollbar to the bottom
-    // of the landing page left every section below the hero blank.
+    // Top edge above the limit, not "intersecting". An element the reader has
+    // already scrolled past is above the viewport, and an observer that only
+    // fires on intersection never reports it, so anything skipped over stayed
+    // at zero opacity forever.
     if (node.getBoundingClientRect().top < limit) {
       waiting.delete(node);
       node.__reveal();
@@ -125,7 +134,6 @@ function stopListening() {
 }
 
 function Reveal({ children, as: As = 'div', className = '', delay = 0 }) {
-  // Fade-up when the element scrolls into view.
   const ref = useRef(null);
   const [shown, setShown] = useState(false);
 
@@ -154,9 +162,6 @@ function Reveal({ children, as: As = 'div', className = '', delay = 0 }) {
     <As
       ref={ref}
       className={
-        // Explicit properties, not transition-all. It also animates the
-        // layout of anything that changes under it, which is not something a
-        // fade should ever be responsible for.
         'transition-[opacity,transform] duration-500 ease-out ' +
         (shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4') +
         ' ' + className
@@ -171,166 +176,234 @@ function Reveal({ children, as: As = 'div', className = '', delay = 0 }) {
 function Hero() {
   return (
     <section className="relative overflow-hidden border-b border-line">
-      {/* background pattern */}
-      <div className="absolute inset-0 paper-grain opacity-60 pointer-events-none" />
-      <div className="absolute inset-0 pointer-events-none" style={{
-        background: 'radial-gradient(60% 50% at 70% 30%, rgba(220,80,50,0.06), transparent 70%)'
-      }} />
-
-      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24 grid lg:grid-cols-[1.1fr_1fr] gap-10 lg:gap-16 items-center">
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{ background: 'radial-gradient(55% 45% at 78% 12%, rgb(244 168 22 / 0.16), transparent 70%)' }}
+        aria-hidden
+      />
+      <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.02fr_0.98fr] lg:gap-12 lg:py-20">
         <Reveal>
-          <div className="text-[10px] uppercase tracking-[0.2em] opacity-60 mb-4">
+          <p className="inline-flex items-center gap-2.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.18em] text-muted">
+            <span className="h-1.5 w-1.5 rounded-[2px] bg-accent" aria-hidden />
             Kitchen Display System + Point of Sale
-          </div>
-          <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl leading-[1.05] tracking-tight">
-            Run your kitchen <br/>
-            with <span className="text-accent">clarity</span>, not chaos.
+          </p>
+          <h1 className="display mt-5 text-[clamp(44px,6.4vw,82px)]">
+            Run your kitchen with{' '}
+            <span className="relative inline-block">
+              <span
+                className="absolute inset-x-[-0.08em] inset-y-[0.09em] -rotate-[1.5deg] rounded-[0.16em] bg-accent"
+                aria-hidden
+              />
+              <span className="relative">clarity</span>
+            </span>
+            , not chaos.
           </h1>
-          <p className="mt-6 text-base sm:text-lg opacity-70 max-w-xl leading-relaxed">
-            Orders flow from the counter to the kitchen to the table - real-time, on every
-            device, with zero paper and zero shouting across the pass.
+          <p className="mt-6 max-w-[46ch] text-[16px] leading-relaxed text-muted sm:text-[17px]">
+            Orders move from the counter to the kitchen to the table, live on every device.
+            No paper slips, no shouting across the pass.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link to="/signup" className="btn-primary">Create an account</Link>
-            <Link to="/login"  className="btn-ghost">I already have one</Link>
+            <Link to="/signup" className="btn-primary btn-lg">
+              Create an account <IconArrowRight size={16} />
+            </Link>
+            <Link to="/login" className="btn-ghost btn-lg">Sign in</Link>
           </div>
 
-          <div className="mt-8 flex items-center gap-6 text-xs opacity-50 mono">
-            <span>Web</span>
-            <span>Real-time</span>
-            <span>PHP / USD</span>
-            <span>Open registration</span>
-          </div>
+          <ul className="mt-10 grid max-w-md grid-cols-2 gap-x-8 gap-y-5 border-t border-line pt-6 sm:grid-cols-4">
+            {[
+              ['3', 'Screens'],
+              ['1', 'Shared database'],
+              ['0', 'Paper tickets'],
+              ['Live', 'Socket sync']
+            ].map(([value, label]) => (
+              <li key={label}>
+                <b className="block font-display text-[26px] font-extrabold leading-none tracking-[-0.03em]">{value}</b>
+                <span className="mt-1.5 block font-mono text-[9px] uppercase tracking-[0.14em] text-muted">{label}</span>
+              </li>
+            ))}
+          </ul>
         </Reveal>
 
-        <Reveal delay={150}>
-          <HeroScene />
+        <Reveal delay={140}>
+          <PassBoard />
         </Reveal>
       </div>
     </section>
   );
 }
 
-function HeroScene() {
-  // Layered SVG that suggests a 3D floating kitchen pass with a ticket,
-  // a plate, and a glass. Pure SVG + CSS transform - no JS.
+function fmtTimer(sec) {
+  const m = String(Math.floor(sec / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+const BOARD_RAILS = [
+  {
+    key: 'pending',
+    title: 'Pending',
+    dot: 'bg-accent',
+    tickets: [
+      { table: '12', ago: 134, lines: ['2× Classic Cheeseburger', '1× French Fries'], note: 'No onions' },
+      { table: '15', ago: 26, lines: ['1× Veggie Burger', '1× Iced Tea'] }
+    ]
+  },
+  {
+    key: 'preparing',
+    title: 'Preparing',
+    dot: 'bg-ink',
+    tickets: [
+      { table: '09', ago: 292, lines: ['1× Smokehouse Burger', '1× Cola'] }
+    ]
+  },
+  {
+    key: 'ready',
+    title: 'Ready',
+    dot: 'bg-ok',
+    tickets: [
+      { table: '07', ago: 41, lines: ['1× Chicken Sandwich', '1× Lemonade'] }
+    ]
+  }
+];
+
+function PassBoard() {
+  const start = useRef(Date.now());
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const drift = Math.floor((now - start.current) / 1000);
+
   return (
-    <div className="relative h-[360px] sm:h-[420px] lg:h-[480px] [perspective:1400px]">
-      <div className="absolute inset-0 [transform-style:preserve-3d] [transform:rotateX(18deg)_rotateY(-22deg)_rotateZ(0deg)]">
-        {/* floor shadow */}
-        <div className="absolute left-1/2 bottom-4 -translate-x-1/2 w-[70%] h-6 rounded-full blur-2xl bg-black/15" />
+    <div className="relative">
+      <div className="ticket p-3 sm:p-4">
+        <div className="mb-3 flex items-center gap-2.5 px-1">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em]">The pass</span>
+          <span className="flex items-center gap-1.5 font-mono text-[10px] text-muted">
+            <i className="h-1.5 w-1.5 rounded-full bg-ok animate-blink" aria-hidden />
+            Live
+          </span>
+          <span className="ml-auto font-mono text-[11px] font-semibold tabular-nums text-ink/80">{clockNow()}</span>
+        </div>
 
-        {/* The ticket */}
-        <svg viewBox="0 0 200 260" className="absolute left-[8%] top-[6%] w-[42%] [transform:translateZ(40px)_rotateZ(-6deg)] drop-shadow-xl">
-          <defs>
-            <linearGradient id="ticketGrad" x1="0" x2="1" y1="0" y2="1">
-              <stop offset="0"   stopColor="#ffffff"/>
-              <stop offset="1"   stopColor="#f3eee5"/>
-            </linearGradient>
-          </defs>
-          <path d="M10 0 H190 V250 L175 240 160 250 145 240 130 250 115 240 100 250 85 240 70 250 55 240 40 250 25 240 10 250 Z"
-                fill="url(#ticketGrad)" stroke="#1a1a1a" strokeWidth="1.2" />
-          <line x1="20" y1="60" x2="180" y2="60" stroke="#1a1a1a" strokeDasharray="3 3" strokeWidth="1" />
-          <line x1="20" y1="170" x2="180" y2="170" stroke="#1a1a1a" strokeDasharray="3 3" strokeWidth="1" />
-          <text x="100" y="32" textAnchor="middle" fontFamily="ui-monospace,monospace" fontSize="14" fill="#1a1a1a" fontWeight="700">KDS TICKET</text>
-          <text x="100" y="50" textAnchor="middle" fontFamily="ui-monospace,monospace" fontSize="10" fill="#1a1a1a" opacity="0.6">TABLE 7 - SERVER SAM</text>
-          <g fontFamily="ui-monospace,monospace" fontSize="11" fill="#1a1a1a">
-            <text x="30" y="90">2x  Classic Cheeseburger</text>
-            <text x="30" y="108">1x  French Fries</text>
-            <text x="30" y="126">1x  Cola</text>
-            <text x="30" y="144">1x  Cheesecake Slice</text>
-          </g>
-          <text x="100" y="200" textAnchor="middle" fontFamily="ui-monospace,monospace" fontSize="12" fill="#1a1a1a" fontWeight="700">TOTAL</text>
-          <text x="100" y="222" textAnchor="middle" fontFamily="ui-monospace,monospace" fontSize="18" fill="#dc5032" fontWeight="800">PHP 795.00</text>
-        </svg>
+        <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+          {BOARD_RAILS.map((rail) => (
+            <div key={rail.key} className="min-w-0 rounded-[12px] border border-line bg-paper p-1.5 sm:p-2">
+              <div className="mb-1.5 flex items-center gap-1.5 px-0.5">
+                <i className={'h-1.5 w-1.5 shrink-0 rounded-full ' + rail.dot} aria-hidden />
+                <span className="truncate font-mono text-[9px] font-semibold uppercase tracking-[0.12em]">{rail.title}</span>
+                <span className="ml-auto font-mono text-[9px] font-semibold text-muted">{rail.tickets.length}</span>
+              </div>
+              <div className="space-y-1.5">
+                {rail.tickets.map((t) => {
+                  const sec = t.ago + drift;
+                  const warm = sec >= 300;
+                  const late = sec >= 600;
+                  const pct = Math.min(100, Math.round((sec / 600) * 100));
+                  const timerTone = late ? 'text-hot' : warm ? 'text-accent-ink' : 'text-muted';
+                  const barTone = late ? 'bg-hot' : warm ? 'bg-accent' : 'bg-ok';
+                  return (
+                    <div
+                      key={t.table}
+                      className={
+                        'rounded-[10px] border bg-card p-2 shadow-[0_10px_18px_-14px_rgba(18,20,23,0.5)] ' +
+                        (rail.key === 'ready' ? 'border-ok/60' : 'border-line')
+                      }
+                    >
+                      <div className="flex items-start justify-between gap-1">
+                        <span className="font-mono text-[19px] font-bold leading-none tracking-[-0.04em]">#{t.table}</span>
+                        <span className={'font-mono text-[10px] font-semibold tabular-nums ' + timerTone}>{fmtTimer(sec)}</span>
+                      </div>
+                      <div className="mt-2 h-1 overflow-hidden rounded-full bg-ink/[0.08]">
+                        <div className={'h-full rounded-full ' + barTone} style={{ width: pct + '%' }} />
+                      </div>
+                      <ul className="mt-2 space-y-0.5 font-mono text-[9px] leading-snug text-ink/75 sm:text-[9.5px]">
+                        {t.lines.map((l) => <li key={l}>{l}</li>)}
+                      </ul>
+                      {t.note ? (
+                        <div className="mt-1.5 inline-block rounded-[4px] bg-accent/30 px-1.5 py-0.5 font-mono text-[8px] font-semibold uppercase tracking-wider text-accent-ink">
+                          {t.note}
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
 
-        {/* The plate (with burger) */}
-        <svg viewBox="0 0 220 220" className="absolute right-[6%] top-[14%] w-[46%] [transform:translateZ(80px)_rotateZ(8deg)] drop-shadow-2xl">
-          <defs>
-            <radialGradient id="plateGrad" cx="50%" cy="40%" r="60%">
-              <stop offset="0"   stopColor="#ffffff"/>
-              <stop offset="1"   stopColor="#dad3c5"/>
-            </radialGradient>
-            <linearGradient id="bunTop" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="#e7a85a"/>
-              <stop offset="1" stopColor="#b8762e"/>
-            </linearGradient>
-            <linearGradient id="bunBot" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="#caa05e"/>
-              <stop offset="1" stopColor="#8b5e22"/>
-            </linearGradient>
-            <linearGradient id="pattyGrad" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="#5b3018"/>
-              <stop offset="1" stopColor="#2e160a"/>
-            </linearGradient>
-            <linearGradient id="cheeseGrad" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="#ffd84d"/>
-              <stop offset="1" stopColor="#d99a13"/>
-            </linearGradient>
-          </defs>
-
-          <ellipse cx="110" cy="110" rx="100" ry="38" fill="#000" opacity="0.15" />
-          <ellipse cx="110" cy="105" rx="100" ry="40" fill="url(#plateGrad)" stroke="#1a1a1a" strokeWidth="1.5"/>
-          <ellipse cx="110" cy="100" rx="78"  ry="30" fill="none"     stroke="#1a1a1a" strokeWidth="0.8" opacity="0.4"/>
-
-          <path d="M58 92 C 58 60, 162 60, 162 92 Z" fill="url(#bunTop)" stroke="#1a1a1a" strokeWidth="1.2"/>
-          {[[88,78],[104,72],[122,76],[140,84],[96,86],[128,68]].map(([x,y],i) =>
-            <ellipse key={i} cx={x} cy={y} rx="3" ry="1.6" fill="#fff7df" stroke="#1a1a1a" strokeWidth="0.4"/>
-          )}
-          <path d="M48 100 q10 -10 20 0 q10 -10 20 0 q10 -10 20 0 q10 -10 20 0 q10 -10 20 0 V 110 H 48 Z" fill="#5fb04a" stroke="#1a1a1a" strokeWidth="1"/>
-          <path d="M48 108 H 172 L 168 118 H 52 Z" fill="url(#cheeseGrad)" stroke="#1a1a1a" strokeWidth="1"/>
-          <rect x="52" y="116" width="116" height="14" rx="3" fill="url(#pattyGrad)" stroke="#1a1a1a" strokeWidth="1"/>
-          <path d="M58 130 C 58 144, 162 144, 162 130 Z" fill="url(#bunBot)" stroke="#1a1a1a" strokeWidth="1.2"/>
-        </svg>
-
-        {/* The glass */}
-        <svg viewBox="0 0 120 200" className="absolute left-[44%] bottom-[6%] w-[24%] [transform:translateZ(120px)_rotateZ(-4deg)] drop-shadow-xl">
-          <defs>
-            <linearGradient id="cola" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="#3b1a0d"/>
-              <stop offset="1" stopColor="#150805"/>
-            </linearGradient>
-            <linearGradient id="glass" x1="0" x2="1" y1="0" y2="0">
-              <stop offset="0"   stopColor="#ffffff" stopOpacity="0.7"/>
-              <stop offset="0.5" stopColor="#ffffff" stopOpacity="0.05"/>
-              <stop offset="1"   stopColor="#000000" stopOpacity="0.15"/>
-            </linearGradient>
-          </defs>
-          <path d="M15 10 H 105 L 95 195 H 25 Z" fill="url(#glass)" stroke="#1a1a1a" strokeWidth="1.4"/>
-          <path d="M20 40 H 100 V 188 H 20 Z" fill="url(#cola)"/>
-          <rect x="35" y="48" width="14" height="14" rx="2" fill="#e9f3ff" stroke="#1a1a1a" strokeWidth="0.6" opacity="0.8"/>
-          <rect x="60" y="42" width="12" height="14" rx="2" fill="#e9f3ff" stroke="#1a1a1a" strokeWidth="0.6" opacity="0.8"/>
-          <rect x="78" y="50" width="14" height="12" rx="2" fill="#e9f3ff" stroke="#1a1a1a" strokeWidth="0.6" opacity="0.8"/>
-          <circle cx="40" cy="100" r="2" fill="#fff" opacity="0.5"/>
-          <circle cx="70" cy="140" r="1.5" fill="#fff" opacity="0.4"/>
-          <circle cx="85" cy="120" r="2" fill="#fff" opacity="0.5"/>
-          <circle cx="55" cy="160" r="1.6" fill="#fff" opacity="0.4"/>
-          <rect x="55" y="20" width="6" height="60" fill="#dc5032" stroke="#1a1a1a" strokeWidth="0.6" transform="rotate(15 58 50)"/>
-        </svg>
+      <div className="mt-3 flex items-center justify-between px-1 font-mono text-[9.5px] uppercase tracking-[0.14em] text-faint">
+        <span>/kds · board preview</span>
+        <span>3 rails</span>
       </div>
     </div>
   );
 }
 
-function Explainer() {
+function Pipeline() {
+  const nodes = [
+    {
+      n: '01',
+      title: 'Counter',
+      path: '/pos',
+      icon: <IconReceipt size={19} />,
+      body: 'The server takes the order on a tablet or laptop: tap dishes from the menu grid, set the table and a note, send it to the kitchen.'
+    },
+    {
+      n: '02',
+      title: 'Kitchen',
+      path: '/kds',
+      icon: <IconKitchen size={19} />,
+      body: 'The ticket lands in Pending with a chime. The chef moves it to Preparing and then Ready, and the wait bar shows how long it has been sitting.'
+    },
+    {
+      n: '03',
+      title: 'Table',
+      path: '/server-status',
+      icon: <IconBell size={19} />,
+      body: 'Ready orders light up on the server\'s phone. Tap served when the food hits the table; the whole shift is logged for the end-of-day report.'
+    }
+  ];
   return (
     <section id="about" className="border-b border-line">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-16 sm:py-24 text-center">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[0.92fr_1.08fr] lg:gap-16">
         <Reveal>
-          <div className="text-[10px] uppercase tracking-[0.2em] opacity-60 mb-3">What is KDS</div>
-          <h2 className="font-display text-3xl sm:text-4xl leading-tight">
-            A real-time order pipeline from counter to kitchen to table.
-          </h2>
-          <p className="mt-5 text-base sm:text-lg opacity-70 leading-relaxed">
-            KDS is a small, self-contained web app for restaurants and cafes. The server takes an
-            order on a tablet or laptop, the kitchen sees it appear on the display the second it
-            is sent, the chef marks it preparing and then ready, and the server sees it light up
-            in their queue. No printers, no shouting, no paper slips blowing across the pass.
+          <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-accent-ink">What is KDS</p>
+          <h2 className="display mt-3 text-[clamp(32px,4.2vw,48px)]">One order, three screens, zero paper.</h2>
+          <p className="mt-5 max-w-[46ch] text-[15.5px] leading-relaxed text-muted">
+            KDS is a small, self-contained web app for restaurants and cafes. One Node process,
+            one SQLite file and one URL serve the point of sale, the kitchen display and the
+            admin reports, all kept in step by Socket.IO.
           </p>
-          <p className="mt-4 text-sm opacity-50">
-            Built with React, Node.js, Socket.IO and SQLite. One process, one port, one URL.
+          <p className="mt-5 font-mono text-[10.5px] uppercase tracking-[0.12em] text-faint">
+            React · Node.js · Socket.IO · SQLite
           </p>
+        </Reveal>
+
+        <Reveal delay={120}>
+          <ol className="space-y-3">
+            {nodes.map((s) => (
+              <li key={s.n} className="flex gap-4 rounded-[16px] border border-line bg-card p-4 sm:gap-5 sm:p-5">
+                <div className="grid h-11 w-11 shrink-0 place-items-center rounded-[10px] bg-ink text-accent">
+                  {s.icon}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                    <span className="font-mono text-[10.5px] font-semibold text-accent-ink">{s.n}</span>
+                    <h3 className="font-display text-[19px] font-bold tracking-[-0.02em]">{s.title}</h3>
+                    <span className="ml-auto rounded-full border border-line px-2.5 py-0.5 font-mono text-[9.5px] text-muted">{s.path}</span>
+                  </div>
+                  <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{s.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </Reveal>
       </div>
     </section>
@@ -338,48 +411,68 @@ function Explainer() {
 }
 
 function Screens() {
-  // The real application. Not a mockup and not an illustration: these are
-  // screenshots of the running build with live orders in it, which is the
-  // only honest way to show a kitchen display on a page about kitchen
-  // displays.
   const shots = [
-    { id: 'kds', label: 'Kitchen display', path: '/kds', src: '/screenshots/kds.png', wide: true },
-    { id: 'pos', label: 'Point of sale', path: '/pos', src: '/screenshots/pos.jpg' },
-    { id: 'admin', label: 'Admin', path: '/admin', src: '/screenshots/admin.png' },
+    {
+      id: 'kds', label: 'Kitchen display', path: '/kds', src: '/screenshots/kds.png',
+      note: 'Three rails, wait-time heat bars, a chime on every new ticket.'
+    },
+    {
+      id: 'pos', label: 'Point of sale', path: '/pos', src: '/screenshots/pos.jpg',
+      note: 'Menu grid on the left, the live ticket on the right.'
+    },
+    {
+      id: 'admin', label: 'Admin', path: '/admin', src: '/screenshots/admin.png',
+      note: 'Today at a glance, seven-day revenue, top sellers.'
+    }
   ];
+  const [wide, ...pair] = shots;
   return (
-    <section id="screens" className="border-b border-line bg-ink/[0.02]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
+    <section id="screens" className="border-b border-line">
+      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
         <Reveal>
-          <div className="text-center mb-12">
-            <div className="text-[10px] uppercase tracking-[0.2em] opacity-60 mb-3">The actual screens</div>
-            <h2 className="font-display text-3xl sm:text-4xl">This is the app, not a mockup.</h2>
-            <p className="mt-4 max-w-xl mx-auto text-sm opacity-70 leading-relaxed">
-              Every picture below is the running build with real orders in it. Same
-              process, same database, same three screens.
+          <div className="mb-10 flex flex-col gap-4 sm:mb-12 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-accent-ink">The actual screens</p>
+              <h2 className="display mt-2.5 text-[clamp(30px,3.8vw,44px)]">This is the app, not a mockup.</h2>
+            </div>
+            <p className="max-w-[38ch] text-[14px] leading-relaxed text-muted">
+              Every picture below is the running build with real orders in it: same process,
+              same database, same three screens.
             </p>
           </div>
         </Reveal>
 
-        {shots.map((s, i) => (
-          <Reveal key={s.id} delay={i * 90} className={s.wide ? '' : 'mt-4'}>
-            <figure className="card overflow-hidden">
-              <div className="px-4 sm:px-5 py-3 border-b flex items-baseline gap-3" style={{ borderColor: 'rgb(var(--c-line))' }}>
-                <span className="font-display text-accent text-sm tracking-widest">0{i + 1}</span>
-                <span className="font-display">{s.label}</span>
-                <span className="mono text-[11px] opacity-50">{s.path}</span>
-              </div>
-              <img
-                src={s.src}
-                alt={`The ${s.label.toLowerCase()} screen of KDS with live orders`}
-                loading="lazy"
-                className="w-full block"
-              />
-            </figure>
-          </Reveal>
-        ))}
+        <Reveal>
+          <Shot shot={wide} index={0} />
+        </Reveal>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          {pair.map((s, i) => (
+            <Reveal key={s.id} delay={i * 100}>
+              <Shot shot={s} index={i + 1} />
+            </Reveal>
+          ))}
+        </div>
       </div>
     </section>
+  );
+}
+
+function Shot({ shot, index }) {
+  return (
+    <figure className="overflow-hidden rounded-[16px] border border-line bg-card">
+      <figcaption className="flex items-center gap-3 border-b border-line px-4 py-3 sm:px-5">
+        <span className="font-mono text-[10px] font-semibold text-accent-ink">0{index + 1}</span>
+        <span className="font-display text-[15px] font-bold tracking-[-0.01em]">{shot.label}</span>
+        <span className="font-mono text-[10px] text-faint">{shot.path}</span>
+      </figcaption>
+      <img
+        src={shot.src}
+        alt={`The ${shot.label.toLowerCase()} screen of KDS with live orders`}
+        loading="lazy"
+        className="block w-full"
+      />
+      <p className="border-t border-line px-4 py-2.5 text-[12.5px] text-muted sm:px-5">{shot.note}</p>
+    </figure>
   );
 }
 
@@ -387,36 +480,51 @@ function HowItWorks() {
   const steps = [
     {
       n: '01',
+      path: '/pos',
       title: 'Server takes the order',
       body: 'Pick items from the menu, attach a table number and a note for allergies or special requests, then send to kitchen with one tap.'
     },
     {
       n: '02',
+      path: '/kds',
       title: 'Kitchen prepares it',
-      body: 'Tickets appear in the Pending rail on the kitchen display. The chef moves them to Preparing, then Ready. A chime tells the team each time something new arrives.'
+      body: 'Tickets appear in Pending with a chime. The chef moves them to Preparing, then Ready, and the wait bar turns amber and red if a ticket sits too long.'
     },
     {
       n: '03',
+      path: '/server-status',
       title: 'Server runs it',
-      body: 'Ready tickets light up on the server screen. Tap Served when the food hits the table. The whole flow is logged for end-of-day reports.'
+      body: 'Ready tickets light up on the server\'s screen. Tap Served when the food hits the table. The whole flow is logged for end-of-day reports.'
     }
   ];
   return (
-    <section id="how" className="border-b border-line bg-ink/[0.02]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
+    <section id="how" className="bg-ink text-paper">
+      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
         <Reveal>
-          <div className="text-center mb-12">
-            <div className="text-[10px] uppercase tracking-[0.2em] opacity-60 mb-3">How it works</div>
-            <h2 className="font-display text-3xl sm:text-4xl">Three screens, one shared truth.</h2>
+          <div className="mb-10 flex flex-col gap-4 sm:mb-14 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-accent">How it works</p>
+              <h2 className="display mt-2.5 text-[clamp(30px,3.8vw,44px)]">Three screens, one shared truth.</h2>
+            </div>
+            <p className="max-w-[36ch] text-[14px] leading-relaxed text-paper/60">
+              One database, one socket. What the server sends is on the kitchen screen before
+              the tablet leaves the table.
+            </p>
           </div>
         </Reveal>
-        <div className="grid md:grid-cols-3 gap-4 sm:gap-6">
+
+        <div className="grid gap-4 sm:gap-5 md:grid-cols-3">
           {steps.map((s, i) => (
-            <Reveal key={s.n} delay={i * 120}>
-              <div className="card p-6 h-full">
-                <div className="font-display text-accent text-sm tracking-widest">{s.n}</div>
-                <div className="font-display text-xl mt-2">{s.title}</div>
-                <p className="text-sm opacity-70 mt-2 leading-relaxed">{s.body}</p>
+            <Reveal key={s.n} delay={i * 110}>
+              <div className="flex h-full flex-col rounded-[16px] border border-paper/10 bg-paper/[0.045] p-6">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[11px] font-semibold tracking-[0.1em] text-accent">{s.n}</span>
+                  <span className="rounded-full border border-paper/15 px-2.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.12em] text-paper/50">
+                    {s.path}
+                  </span>
+                </div>
+                <h3 className="display mt-6 text-[23px] text-paper">{s.title}</h3>
+                <p className="mt-2.5 text-[14px] leading-relaxed text-paper/65">{s.body}</p>
               </div>
             </Reveal>
           ))}
@@ -428,28 +536,39 @@ function HowItWorks() {
 
 function Features() {
   const items = [
-    { title: 'Real-time sync',       body: 'Socket.IO pushes new orders and status changes the instant they happen. No refresh button.' },
-    { title: 'Three roles',          body: 'Server takes orders. Kitchen prepares them. Admin sees everything and tracks revenue.' },
-    { title: 'Thermal-print tickets',body: 'Kitchen ticket and customer receipt both render to a print-ready 80mm layout.' },
-    { title: 'Currency aware',       body: 'Menu prices in PHP, switch to USD on the fly. Conversion rate is constant per session.' },
-    { title: 'Today + last 7 days',  body: 'Admin dashboard tracks today\'s orders, revenue, top sellers and the past week.' },
-    { title: 'Self-hosted, no fees', body: 'One Node.js process, one SQLite file, one URL. Deploy free on Render or any Node host.' }
+    { icon: <IconBell size={18} />,    title: 'Real-time sync',       body: 'Socket.IO pushes new orders and status changes the instant they happen. No refresh button.' },
+    { icon: <IconUser size={18} />,    title: 'Three roles',          body: 'Server takes orders. Kitchen prepares them. Admin sees everything and tracks revenue.' },
+    { icon: <IconPrinter size={18} />, title: 'Thermal-print tickets', body: 'Kitchen ticket and customer receipt both render to a print-ready 80mm layout.' },
+    { icon: <IconReceipt size={18} />, title: 'Currency aware',       body: 'Menu prices in PHP, switch to USD on the fly. The conversion rate stays fixed per session.' },
+    { icon: <IconChart size={18} />,   title: 'Today and last 7 days', body: 'Admin dashboard tracks today\'s orders, revenue, top sellers and the past week.' },
+    { icon: <IconServer size={18} />,  title: 'Self-hosted, no fees', body: 'One Node.js process, one SQLite file, one URL. Deploy free on Render or any Node host.' }
   ];
   return (
     <section id="features" className="border-b border-line">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
+      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
         <Reveal>
-          <div className="text-center mb-12">
-            <div className="text-[10px] uppercase tracking-[0.2em] opacity-60 mb-3">Features</div>
-            <h2 className="font-display text-3xl sm:text-4xl">Everything a small kitchen needs.</h2>
+          <div className="mb-10 flex flex-col gap-4 sm:mb-12 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-accent-ink">Features</p>
+              <h2 className="display mt-2.5 text-[clamp(30px,3.8vw,44px)]">Everything a small kitchen needs.</h2>
+            </div>
+            <p className="max-w-[36ch] text-[14px] leading-relaxed text-muted">
+              Nothing you have to train a shift on, and nothing that needs a monthly plan.
+            </p>
           </div>
         </Reveal>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
           {items.map((it, i) => (
-            <Reveal key={it.title} delay={(i % 3) * 100}>
-              <div className="card p-5 h-full">
-                <div className="font-display text-base">{it.title}</div>
-                <p className="text-sm opacity-70 mt-1.5 leading-relaxed">{it.body}</p>
+            <Reveal key={it.title} delay={(i % 3) * 90}>
+              <div className="flex h-full gap-4 rounded-[16px] border border-line bg-card p-5">
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-ink text-accent">
+                  {it.icon}
+                </div>
+                <div>
+                  <h3 className="font-display text-[17px] font-bold tracking-[-0.015em]">{it.title}</h3>
+                  <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{it.body}</p>
+                </div>
               </div>
             </Reveal>
           ))}
@@ -461,27 +580,52 @@ function Features() {
 
 function Footer() {
   return (
-    <Reveal as="footer">
-      <div className="bg-ink text-paper">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 grid sm:grid-cols-2 gap-8 items-end">
+    <Reveal as="footer" className="bg-ink text-paper">
+      <div className="mx-auto max-w-6xl px-4 pb-8 pt-16 sm:px-6 sm:pt-20">
+        <div className="flex flex-col gap-10 border-b border-paper/10 pb-12 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <div className="font-display text-3xl font-bold tracking-tight">
-              <span className="inline-block border-l-2 border-accent pl-2">KDS</span>
-            </div>
-            <p className="mt-4 text-sm opacity-70 max-w-sm leading-relaxed">
-              A small, real-time kitchen display and POS system. Open registration,
-              three roles, one URL.
+            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-accent">
+              Open registration · three roles · one URL
             </p>
-          </div>
-          <div className="flex flex-col sm:items-end gap-3">
-            <div className="flex gap-2">
-              <Link to="/signup" className="btn-primary">Create account</Link>
-              <Link to="/login"  className="btn-ghost">Sign in</Link>
+            <h2 className="display mt-4 max-w-[15ch] text-[clamp(38px,5vw,62px)]">Put the pass on a screen.</h2>
+            <p className="mt-5 max-w-[44ch] text-[15px] leading-relaxed text-paper/65">
+              A small, real-time kitchen display and POS system. Sign up as a server or kitchen
+              account, or start from the demo logins on the sign-in page.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link to="/signup" className="btn-accent btn-lg">
+                Create an account <IconArrowRight size={16} />
+              </Link>
+              <Link
+                to="/login"
+                className="inline-flex h-12 items-center justify-center rounded-[12px] border border-paper/25 px-5 text-[15px] font-semibold text-paper transition-colors hover:border-paper hover:bg-paper/10"
+              >
+                Sign in
+              </Link>
             </div>
-            <div className="text-[10px] opacity-50 mono">
-              v6.5 - one process, React + SQLite + Socket.IO
+          </div>
+
+          <div className="flex items-end gap-4">
+            <Mark size={60} onDark />
+            <div className="leading-none">
+              <div className="font-display text-[60px] font-extrabold tracking-[-0.05em]">KDS</div>
+              <div className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.22em] text-paper/45">
+                Kitchen Display System
+              </div>
             </div>
           </div>
+        </div>
+
+        <div className="flex flex-col gap-3 pt-6 font-mono text-[10px] uppercase tracking-[0.12em] text-paper/45 sm:flex-row sm:items-center sm:justify-between">
+          <span>v7 · React · SQLite · Socket.IO</span>
+          <a
+            href="https://github.com/zhameersheraz/kds-app"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-paper/60 transition-colors hover:text-paper"
+          >
+            Source on GitHub <IconArrowUpRight size={12} />
+          </a>
         </div>
       </div>
     </Reveal>
@@ -495,14 +639,13 @@ function BackToTop({ visible, onClick }) {
       aria-label="Back to top"
       title="Back to top"
       className={
-        'fixed bottom-5 right-5 z-40 w-11 h-11 rounded-full border border-line bg-paper shadow-lg ' +
-        'flex items-center justify-center transition-all duration-300 ' +
-        (visible ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-3 pointer-events-none')
+        'fixed bottom-5 right-5 z-40 grid h-11 w-11 place-items-center rounded-full bg-ink text-accent shadow-[0_18px_30px_-16px_rgba(18,20,23,0.7)] transition-all duration-300 ' +
+        (visible ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0')
       }
     >
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 19V5"/>
-        <path d="m5 12 7-7 7 7"/>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 19V5" />
+        <path d="m5 12 7-7 7 7" />
       </svg>
     </button>
   );

@@ -2,86 +2,137 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: "Archivo";
+  src: url("/fonts/archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer base {
-  /* Light theme: warm off-white paper, ink black text, deep red accent. */
+  /* Paper, ink and one service amber. Status colours carry meaning only:
+     amber = waiting, ink = on the stove, green = ready, red = late. */
   :root {
     color-scheme: light;
-    --c-ink:    0 0 0;           /* pure black */
-    --c-paper:  255 255 255;     /* pure white */
-    --c-accent: 185 28 28;       /* deep red */
-    --c-line:   212 212 212;     /* visible hairline */
-    --c-muted:  38 38 38;        /* dark gray text */
+    --c-paper:      244 241 234;   /* #F4F1EA warm paper */
+    --c-card:       252 250 246;   /* #FCFAF6 raised surface */
+    --c-ink:        18 20 23;      /* #121417 ink */
+    --c-ink-soft:   42 46 52;      /* #2A2E34 ink hover */
+    --c-accent:     244 168 22;    /* #F4A816 pass amber */
+    --c-accent-ink: 122 74 0;      /* #7A4A00 amber for text on paper */
+    --c-line:       222 216 204;   /* #DED8CC hairline */
+    --c-muted:      86 89 94;      /* #56595E */
+    --c-faint:      110 108 102;   /* #6E6C66 */
+    --c-ok:         26 122 80;     /* #1A7A50 ready */
+    --c-hot:        196 55 42;     /* #C4372A late / cancel */
   }
 
-
-  html, body, #root { height: 100%; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  html, body, #root { min-height: 100%; }
   body {
     @apply font-sans antialiased;
     background: rgb(var(--c-paper));
     color: rgb(var(--c-ink));
     font-feature-settings: 'tnum' on, 'lnum' on;
+    text-rendering: optimizeLegibility;
   }
-  h1, h2, h3 { @apply font-display; letter-spacing: -0.01em; }
-  a { color: rgb(var(--c-accent)); }
+  h1, h2, h3 { @apply font-display; font-stretch: 106%; letter-spacing: -0.025em; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  svg { display: block; }
+  ::selection { background: rgb(var(--c-accent) / 0.5); }
+  :focus-visible { outline: 2px solid rgb(var(--c-ink)); outline-offset: 2px; border-radius: 6px; }
 }
 
 @layer components {
-  .btn {
-    @apply inline-flex items-center justify-center gap-2 px-3.5 py-2 text-sm font-medium
-           rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed
-           focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2
-           focus-visible:ring-offset-paper active:translate-y-px;
+  .label {
+    @apply font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-muted;
   }
-  .btn-primary   { @apply btn bg-ink text-paper hover:bg-ink/85; }
-  .btn-accent    { @apply btn bg-accent text-white hover:bg-accent/85; }
-  .btn-ghost     { @apply btn bg-transparent border border-line hover:bg-ink/5; }
-  .btn-quiet     { @apply btn bg-transparent hover:bg-ink/5; }
-  .btn-danger    { @apply btn bg-transparent border border-accent text-accent hover:bg-accent hover:text-white; }
+  .display {
+    @apply font-display font-extrabold;
+    font-stretch: 108%;
+    letter-spacing: -0.03em;
+    line-height: 0.98;
+  }
+  .mono { @apply font-mono tabular-nums; }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 h-10 px-4 text-sm font-semibold rounded-[10px]
+           whitespace-nowrap select-none transition-[background-color,color,border-color,transform,box-shadow] duration-150
+           disabled:opacity-40 disabled:cursor-not-allowed active:translate-y-px
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2
+           focus-visible:ring-offset-paper;
+  }
+  .btn-primary { @apply btn bg-ink text-paper border border-ink hover:bg-ink-soft hover:border-ink-soft; }
+  .btn-accent  { @apply btn bg-accent text-ink border border-accent hover:brightness-95; }
+  .btn-ok      { @apply btn bg-ok text-white border border-ok hover:brightness-95; }
+  .btn-ghost   { @apply btn bg-transparent border border-line text-ink hover:border-ink hover:bg-card; }
+  .btn-quiet   { @apply btn bg-transparent border border-transparent text-ink hover:bg-ink/[0.06]; }
+  .btn-danger  { @apply btn bg-transparent border border-hot/50 text-hot hover:bg-hot hover:text-white hover:border-hot; }
+  .btn-sm      { @apply h-8 px-3 text-[12.5px] rounded-[8px]; }
+  .btn-lg      { @apply h-12 px-5 text-[15px] rounded-[12px]; }
 
   .card {
-    @apply rounded border;
-    background: rgb(var(--c-paper));
-    border-color: rgb(var(--c-line));
+    background: rgb(var(--c-card));
+    border: 1px solid rgb(var(--c-line));
+    border-radius: 14px;
+  }
+  .ticket {
+    background: rgb(var(--c-card));
+    border: 1px solid rgb(var(--c-line));
+    border-radius: 14px;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.75) inset, 0 22px 34px -28px rgba(18, 20, 23, 0.45);
   }
 
-  .input {
-    @apply w-full px-2 py-2 text-base border-0 border-b focus:outline-none transition-colors;
-    background: rgb(var(--c-paper));
-    color: rgb(var(--c-ink));
+  .field {
+    @apply w-full h-11 px-3.5 text-[15px] rounded-[10px] border bg-card text-ink
+           placeholder:text-faint transition-[border-color,box-shadow];
     border-color: rgb(var(--c-line));
   }
-  .input:focus {
+  .field:focus {
+    outline: none;
     border-color: rgb(var(--c-ink));
+    box-shadow: 0 0 0 3px rgb(var(--c-accent) / 0.4);
   }
+  .input { @apply field; }
 
   .chip {
-    @apply inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-sm;
+    @apply inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full font-mono text-[10px] font-semibold
+           uppercase tracking-[0.1em] whitespace-nowrap border;
   }
-  .chip-ink    { @apply chip bg-ink text-paper; }
-  .chip-accent { @apply chip bg-accent text-white; }
-  .chip-ghost  { @apply chip bg-transparent border border-line text-ink/80; }
 
   .rule       { @apply h-px; background: rgb(var(--c-line)); }
-  .rule-thick { @apply h-px bg-ink; }
-
-  .mono       { @apply font-mono tabular-nums; }
+  .rule-ink   { @apply h-px bg-ink; }
+  .tear       { border-top: 1px dashed rgb(var(--c-line)); }
 }
 
 @keyframes slideup {
-  from { transform: translateY(20px); opacity: 0; }
+  from { transform: translateY(14px); opacity: 0; }
   to   { transform: translateY(0);    opacity: 1; }
 }
-.animate-slideup { animation: slideup 0.3s ease-out; }
-
-.paper-grain {
-  background-image:
-    radial-gradient(circle at 1px 1px, rgba(0,0,0,0.012) 1px, transparent 0);
-  background-size: 4px 4px;
-}
+.animate-slideup { animation: slideup 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.animate-fadein  { animation: fadein 0.16s ease-out; }
 
 input[type=number]::-webkit-inner-spin-button,
 input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 input[type=number] { -moz-appearance: textfield; }
 
 @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
-.animate-fadein { animation: fadein 0.15s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

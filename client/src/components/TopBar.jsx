@@ -1,12 +1,12 @@
-// TopBar - app shell header. Live clock + currency switch.
-// Theme toggle removed in v6 (dark mode is gone).
+// TopBar - app shell header. Live clock + currency switch + sign out.
 // Logout uses a confirmation modal.
 
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/store';
 import { useCurrency } from '../lib/currency';
-import { IconClock, IconLogout, IconEye, IconEyeOff } from './icons';
+import { IconClock, IconLogout, IconArrowLeft } from './icons';
+import Brand from './Brand';
 import Modal from './Modal';
 
 export default function TopBar({ title, subtitle, back, right }) {
@@ -30,44 +30,51 @@ export default function TopBar({ title, subtitle, back, right }) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b bg-paper border-line">
-        <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 flex items-center gap-2 sm:gap-3 flex-wrap">
+      <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur-md">
+        <div className="max-w-[1400px] mx-auto px-3 sm:px-5 py-2.5 flex items-center gap-2 sm:gap-3">
           {back ? (
-            <Link to={back} className="btn-quiet px-2 py-1.5" aria-label="Back">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>
-              </svg>
+            <Link
+              to={back}
+              className="btn-quiet h-9 w-9 px-0 rounded-[10px] shrink-0"
+              aria-label="Back"
+            >
+              <IconArrowLeft size={18} />
             </Link>
           ) : (
-            <Link to="/" className="font-display text-lg font-bold tracking-tight leading-none whitespace-nowrap">
-              <span className="inline-block border-l-2 border-accent pl-2">KDS</span>
-            </Link>
+            <Brand sub={null} size={28} />
           )}
 
-          <div className="flex-1 min-w-0 order-3 sm:order-2 basis-full sm:basis-auto mt-2 sm:mt-0">
-            <h1 className="font-display text-base sm:text-lg leading-tight truncate">{title}</h1>
-            {subtitle ? <div className="text-[10px] sm:text-[11px] uppercase tracking-wider text-muted truncate">{subtitle}</div> : null}
+          <div className="hidden sm:block h-7 w-px bg-line shrink-0" aria-hidden />
+
+          <div className="flex-1 min-w-0">
+            <h1 className="display text-[17px] sm:text-[19px] truncate">{title}</h1>
+            {subtitle ? <div className="label mt-1 truncate !text-[9px] !tracking-[0.14em]">{subtitle}</div> : null}
           </div>
 
-          {right ? <div className="hidden sm:flex items-center gap-2 order-2 sm:order-3">{right}</div> : null}
+          {right ? <div className="hidden md:flex items-center gap-2 shrink-0">{right}</div> : null}
 
-          <div className="flex items-center gap-1 order-2 sm:order-3 ml-auto sm:ml-0">
-            <div className="hidden md:flex items-center gap-1.5 px-2 py-1 text-xs mono text-muted">
-              <IconClock size={14} />
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <div className="hidden lg:flex items-center gap-1.5 px-2 font-mono text-[11px] text-muted tabular-nums">
+              <IconClock size={13} />
               <span>{now}</span>
             </div>
 
-            <button onClick={toggle} className="btn-quiet px-2 py-1.5 text-xs mono" title="Switch currency">
+            <button
+              onClick={toggle}
+              className="h-8 px-3 rounded-full border border-line font-mono text-[11px] font-semibold tracking-wide text-ink hover:border-ink hover:bg-card transition-colors"
+              title="Switch currency"
+            >
               {code}
             </button>
 
             {user ? (
               <>
-                <span className="chip-ghost hidden lg:inline-flex">{user.role}</span>
+                <span className="chip border-line text-muted hidden xl:inline-flex capitalize">{user.role}</span>
                 <button
-                  className="btn-quiet px-2 py-1.5"
+                  className="btn-quiet h-9 w-9 px-0 rounded-[10px]"
                   onClick={() => setConfirmLogout(true)}
                   title="Sign out"
+                  aria-label="Sign out"
                 >
                   <IconLogout size={16} />
                 </button>
@@ -76,7 +83,9 @@ export default function TopBar({ title, subtitle, back, right }) {
           </div>
         </div>
 
-        {right ? <div className="sm:hidden px-3 pb-2 flex items-center gap-2">{right}</div> : null}
+        {right ? (
+          <div className="md:hidden px-3 pb-2.5 flex items-center gap-2 overflow-x-auto">{right}</div>
+        ) : null}
       </header>
 
       <Modal
@@ -90,7 +99,7 @@ export default function TopBar({ title, subtitle, back, right }) {
           </>
         }
       >
-        You'll be returned to the sign-in screen. Any in-progress draft order on this device will be lost.
+        You will be returned to the sign-in screen. Any in-progress draft order on this device will be lost.
       </Modal>
     </>
   );

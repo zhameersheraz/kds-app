@@ -1,4 +1,4 @@
-// POS - server-facing order entry. Mobile-first, monochrome, product images.
+// POS - server-facing order entry. Menu grid + running ticket.
 
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -89,19 +89,17 @@ export default function POS() {
         title="New order"
         subtitle={user?.name ? `Server: ${user.name}` : undefined}
         right={
-          <div className="flex items-center gap-2">
-            <Link to="/server-status" className="btn-ghost text-xs gap-1.5">
-              <IconList size={14} /> My orders
-            </Link>
-          </div>
+          <Link to="/server-status" className="btn-ghost btn-sm">
+            <IconList size={13} /> My orders
+          </Link>
         }
       />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-3 grid gap-3 lg:grid-cols-[1fr_380px]">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-4 grid gap-4 lg:grid-cols-[1fr_380px]">
         <div className="card p-3 sm:p-4 min-h-[60vh] lg:min-h-[80vh]">
           <MenuGrid items={menu} onAdd={addItem} />
         </div>
-        <div className="lg:sticky lg:top-[64px] lg:h-[calc(100vh-86px)] min-h-[40vh]">
+        <div className="lg:sticky lg:top-[76px] lg:h-[calc(100vh-96px)] min-h-[40vh]">
           <OrderTicket
             tableNumber={tableNumber}
             setTableNumber={setTableNumber}

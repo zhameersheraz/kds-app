@@ -1,5 +1,5 @@
 ﻿// ServerStatus - server's phone view of their active orders.
-// v6.3: server can cancel their own pending orders, mark ready ones as served.
+// Server can cancel their own pending orders, mark ready ones as served.
 
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -14,7 +14,13 @@ import { chime } from '../lib/chime';
 import TopBar from '../components/TopBar';
 import StatusBadge from '../components/StatusBadge';
 import Modal from '../components/Modal';
-import { IconPrinter } from '../components/icons';
+import { IconPrinter, IconPlus, IconBell, IconCheck, IconClose } from '../components/icons';
+
+const BAR = {
+  pending:   'bg-accent',
+  preparing: 'bg-ink',
+  ready:     'bg-ok'
+};
 
 export default function ServerStatus() {
   const toast = useToast();
@@ -68,30 +74,34 @@ export default function ServerStatus() {
         title="My tables"
         subtitle={`${active.length} active order${active.length === 1 ? '' : 's'}`}
         back="/pos"
-        right={<Link to="/pos" className="btn-ghost text-xs">+ New order</Link>}
+        right={<Link to="/pos" className="btn-ghost btn-sm"><IconPlus size={13} /> New order</Link>}
       />
 
-      <main className="flex-1 max-w-2xl w-full mx-auto px-3 sm:px-4 py-3 space-y-3">
+      <main className="flex-1 max-w-2xl w-full mx-auto px-3 sm:px-5 py-4 space-y-3">
         {active.length === 0 ? (
-          <div className="card p-8 text-center text-sm opacity-50">
-            No active orders yet. Place an order from the POS to start.
+          <div className="border border-dashed border-line rounded-[14px] px-5 py-10 text-center">
+            <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-faint">No active orders yet</div>
+            <div className="text-[13px] text-muted mt-1.5">Place an order from the POS to start.</div>
+            <Link to="/pos" className="btn-primary btn-sm mt-4">
+              <IconPlus size={13} /> New order
+            </Link>
           </div>
         ) : null}
 
         {active.map((o) => <MyOrderRow key={o.id} order={o} cur={cur} onAction={setStatus} />)}
 
         {past.length > 0 ? (
-          <details className="card p-3 text-sm">
-            <summary className="cursor-pointer font-medium select-none">
+          <details className="card px-4 py-3">
+            <summary className="cursor-pointer select-none font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted hover:text-ink transition-colors">
               {past.length} completed today
             </summary>
-            <div className="mt-2 divide-y" style={{ borderColor: 'rgb(var(--c-line))' }}>
+            <div className="mt-2 divide-y divide-line">
               {past.map((o) => (
-                <div key={o.id} className="py-2 flex items-center gap-2">
-                  <span className="font-display font-bold">#{o.table_number}</span>
-                  <span className="flex-1 text-xs opacity-60">{o.items.length} items</span>
+                <div key={o.id} className="py-2.5 flex items-center gap-2.5">
+                  <span className="display text-[17px]">#{o.table_number}</span>
+                  <span className="flex-1 text-[11.5px] text-muted">{o.items.length} items</span>
                   <button
-                    className="btn-ghost text-xs px-2 py-1 gap-1.5"
+                    className="btn-ghost btn-sm"
                     onClick={() => printCustomerReceipt(o)}
                     title="Print receipt"
                   >
@@ -119,55 +129,67 @@ function MyOrderRow({ order, cur, onAction }) {
   }
 
   return (
-    <div className={'card p-3 ' + (isReady ? 'border-accent' : '')}>
-      <div className="flex items-center gap-2">
-        <div className="font-display text-2xl font-bold leading-none">#{order.table_number}</div>
-        <StatusBadge status={order.status} />
-        <div className="ml-auto text-xs opacity-60 flex items-center gap-2">
-          <span className="mono">{elapsedLabel(order.created_at)}</span>
-          <span className="opacity-30">/</span>
-          <span className="mono font-semibold">{fmt(order.total)}</span>
-        </div>
-      </div>
-      <ul className="mt-2 space-y-0.5 text-sm">
-        {order.items.map((it) => (
-          <li key={it.id}>
-            <span className="font-semibold mono tabular-nums">{it.qty}x</span> {it.name}
-            {it.notes ? <span className="opacity-60 italic"> - {it.notes}</span> : null}
-          </li>
-        ))}
-      </ul>
-      {order.notes ? (
-        <div className="mt-2 px-3 py-1.5 border border-accent/40 text-xs">
-          <span className="text-[10px] uppercase tracking-widest text-accent font-semibold">Note</span>
-          <div className="opacity-90">{order.notes}</div>
-        </div>
-      ) : null}
-      {isReady ? (
-        <div className="mt-2 flex gap-2">
-          <div className="flex-1 px-3 py-1.5 bg-accent text-white text-sm font-semibold text-center">
-            Order ready - run it to the table.
+    <div className={'ticket relative overflow-hidden ' + (isReady ? 'animate-ready-glow' : '')}>
+      <div className={'absolute left-0 top-0 bottom-0 w-[5px] ' + (BAR[order.status] || BAR.preparing)} aria-hidden />
+
+      <div className="pl-5 pr-4 py-3.5">
+        <div className="flex items-center gap-2.5">
+          <div className="display text-[28px] leading-none">#{order.table_number}</div>
+          <StatusBadge status={order.status} />
+          <div className="ml-auto text-right">
+            <div className="font-mono text-[13px] font-semibold tabular-nums">{fmt(order.total)}</div>
+            <div className="font-mono text-[10.5px] text-muted tabular-nums mt-0.5">{elapsedLabel(order.created_at)}</div>
           </div>
-          <button
-            className="btn bg-ink text-paper border border-ink hover:bg-ink-soft text-sm"
-            onClick={() => onAction(order, 'served')}
-            title="Mark Served"
-          >
-            Served
-          </button>
         </div>
-      ) : null}
-      {isPending ? (
-        <div className="mt-2 flex justify-end">
-          <button
-            className="btn-ghost text-xs text-accent"
-            onClick={() => setConfirmCancel(true)}
-            title="Cancel this pending order"
-          >
-            Cancel order
-          </button>
-        </div>
-      ) : null}
+
+        <ul className="mt-3 space-y-1 font-mono text-[13px] leading-snug">
+          {order.items.map((it) => (
+            <li key={it.id}>
+              <span className="inline-block w-6 font-bold tabular-nums">{it.qty}x</span> {it.name}
+              {it.notes ? <span className="text-muted text-[11.5px]"> - {it.notes}</span> : null}
+            </li>
+          ))}
+        </ul>
+
+        {order.notes ? (
+          <div className="mt-3 px-3 py-2 rounded-[10px] border border-accent/60 bg-accent/15">
+            <div className="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-accent-ink">Note</div>
+            <div className="text-[13px] mt-0.5">{order.notes}</div>
+          </div>
+        ) : null}
+
+        {isReady ? (
+          <div className="mt-3 flex flex-col sm:flex-row gap-2">
+            <div className="flex-1 flex items-center gap-2 px-3 h-10 rounded-[10px] bg-ok/10 border border-ok/40 text-ok text-[13px] font-semibold">
+              <IconBell size={15} /> Order ready. Run it to the table.
+            </div>
+            <button
+              className="btn-primary"
+              onClick={() => onAction(order, 'served')}
+              title="Mark Served"
+            >
+              <IconCheck size={15} /> Served
+            </button>
+          </div>
+        ) : null}
+
+        {isPending ? (
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-faint">Waiting for the kitchen</span>
+            <button
+              className="btn-quiet btn-sm !text-hot hover:!bg-hot/10"
+              onClick={() => setConfirmCancel(true)}
+              title="Cancel this pending order"
+            >
+              <IconClose size={13} /> Cancel order
+            </button>
+          </div>
+        ) : null}
+
+        {order.status === 'preparing' ? (
+          <div className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-faint">Being prepared</div>
+        ) : null}
+      </div>
 
       <Modal
         open={confirmCancel}

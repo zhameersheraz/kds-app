@@ -29,7 +29,7 @@ Live demo: **https://kitchendisplay.onrender.com**
 | Sign up       | `/signup`       | Open registration. Server or kitchen. The first account on a fresh database is admin.|
 | POS           | `/pos`          | Server takes orders. Menu grid + cart + send to kitchen. |
 | My tables     | `/server-status`| Server's view of their own active orders. Cancel own pending, mark ready as served. |
-| KDS           | `/kds`          | Kitchen display. Three side-by-side rails (Pending / Preparing / Ready). Wait-time color bar, chime on new orders. |
+| KDS           | `/kds`          | Kitchen display. Three side-by-side rails (Pending / Preparing / Ready). Wait-time colour bar (green under 5 min, amber from 5, red from 10), green glow on ready tickets, chime on new orders. |
 | Admin         | `/admin`        | Today's sales, top items, 7-day chart, full order history with filters. |
 
 Plus:
@@ -40,7 +40,8 @@ Plus:
 - **Currency** - PHP (default) and USD. Toggle in the topbar, constant rate of 56 PHP/USD.
 - **Self-healing DB** - schema migrations and seed accounts re-apply on every boot.
 - **Stale auto-cancel** - pending orders idle for more than 30 minutes get auto-cancelled so the kitchen pass doesn't drown in abandoned tickets.
-- **No emojis, no dark mode** - one clean monochrome theme.
+- **No emojis, no dark mode** - one warm paper-and-ink theme with a single service amber.
+- **Self-hosted fonts** - Archivo (display/body) and JetBrains Mono (receipts/numbers) ship in `client/public/fonts/`, no Google Fonts request at runtime.
 
 ## Login (demo accounts)
 
@@ -199,7 +200,7 @@ Real-time events fire across all four even on one machine.
 The UI is mobile-first:
 - POS: menu grid stacks above the cart on a phone, side-by-side on tablet and up.
 - KDS: three rails stacked vertically on mobile (under 768px), side-by-side on tablet and up.
-- Topbar: wraps on narrow screens, the clock and role chip hide under 768px.
+- Topbar: the clock hides under 1024px and the role chip under 1280px; the title and action buttons stack on phones.
 - Admin tables: horizontal scroll on narrow screens.
 - Landing: the section links used to disappear entirely below 768px, so a
   phone could not reach any of them. They now live in a scrollable row under
@@ -263,11 +264,13 @@ kds-app/
 |   +-- src/
 |   |   +-- pages/                  # Landing, Login, Signup, POS, KDS, Admin, ServerStatus
 |   |   +-- components/             # OrderCard, MenuGrid, OrderTicket, TopBar,
-|   |   |                           # StatusBadge, ProductImage, Modal, icons
+|   |   |                           # StatusBadge, ProductImage, Modal, Brand,
+|   |   |                           # TicketStub, AuthAside, icons
 |   |   +-- lib/                    # api, socket, store (auth), toast,
 |   |   |                           # currency, format, printTicket
-|   +-- tailwind.config.js          # ink/paper/accent palette
-|   +-- src/index.css               # CSS variables + base styles
+|   +-- tailwind.config.js          # paper/ink/accent palette, fonts, radii, keyframes
+|   +-- src/index.css               # CSS variables, @font-face, base + component classes
+|   +-- public/fonts/               # Archivo + JetBrains Mono woff2 (self-hosted)
 |   +-- public/screenshots/         # real screenshots used on the landing page
 +-- README.md
 +-- DEPLOY.md
@@ -306,13 +309,20 @@ Auth is exchanged once via `socket.handshake.auth.token` (JWT).
 
 ## Design notes
 
-- **Palette**: off-white (`#fafaf7`) + ink black (`#0a0a0a`) + deep red accent (`#b91c1c`). One accent, used sparingly. No dark mode.
-- **Typography**: serif (Georgia stack) for display, system sans for body, monospace for numbers and receipts.
-- **Spacing**: generous. Sharp 2px corners, no shadows, hairline borders.
-- **Currency**: context-based, PHP default. Toggle persists in localStorage.
-- **Product photos**: 15 Unsplash food photos referenced by URL in `menu_items.image`. If a URL 404s, the placeholder renders (clean colored block with the food name). Swap URLs in the DB or via the menu admin.
+v7: **paper, ink and one service amber.**
+
+- **Palette**: warm paper `#F4F1EA`, raised card `#FCFAF6`, ink `#121417`, hairline `#DED8CC`, service amber `#F4A816` (text-safe amber `#7A4A00`). Colour on a ticket always carries meaning: amber = waiting, ink = on the stove, green `#1A7A50` = ready, red `#C4372A` = late or cancelled. No dark mode.
+- **Typography**: Archivo variable for display and body (extra-bold, slightly expanded, tight tracking), JetBrains Mono for ticket lines, timers, prices and labels. Both are self-hosted woff2 files in `client/public/fonts/`, declared with `@font-face` in `src/index.css` and preloaded in `index.html`.
+- **Tickets, not cards**: orders on the pass are receipt-shaped tickets with a 5px wait-clock bar on the left (green under 5 minutes, amber from 5, red from 10). Ready tickets pulse a soft green ring and kitchen users see "Awaiting server" instead of a dead button. POS lines, the order ticket panel and the auth screen's ticket stubs use the same `.ticket` surface.
+- **Landing page**: the hero is a live board preview ("The pass") with three rails, ticking timers and wait bars that drift with the real clock; screenshots below it are the actual app; the how-it-works section and footer are set on ink.
+- **Sign in / Sign up**: split layout, ink brand panel on the left with three rotated ticket stubs and a short line about the shift, form on paper on the right.
+- **Components**: `.btn` with `primary` / `accent` / `ok` / `ghost` / `quiet` / `danger` variants and `sm` / `lg` sizes, `.card`, `.ticket`, `.field`, `.chip`, `.label`, `.display`, `.tear`, plus `fade-in`, `ready-glow` and `blink` keyframes. All motion is disabled under `prefers-reduced-motion`.
+- **Brand**: ink rounded tile with an amber "K" (`Brand.jsx`, also the favicon); the mark inverts to amber with an ink "K" on dark surfaces.
+- **Currency**: context-based, PHP default. Toggle persists in localStorage. `formatMoney(amount, cur)` is the pure formatter for loops and chart labels; `fmt()` is the hook wrapper.
+- **Product photos**: 15 Unsplash food photos referenced by URL in `menu_items.image`. If a URL 404s, the placeholder renders (stable hue tile with the food name in mono caps). Swap URLs in the DB or via the menu admin.
 - **Logout**: confirms via modal before signing out.
-- **Modal**: small reusable `<Modal>` component, Escape + backdrop to dismiss.
+- **Modal**: reusable `<Modal>` component, bottom sheet on phones, centred card on larger screens; Escape + backdrop dismiss.
+- **Toasts**: bottom-right stack (full-width on phones) with a colour bar per kind: green success, red error, amber warning, ink info.
 
 ## Limits and caveats
 

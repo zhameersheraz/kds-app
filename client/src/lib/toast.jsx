@@ -3,10 +3,18 @@
 // phone and "New Order" toasts on the kitchen display.
 
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { IconClose } from '../components/icons';
 
 const ToastCtx = createContext(null);
 
 let nextId = 1;
+
+const BAR = {
+  success: 'bg-ok',
+  error:   'bg-hot',
+  warning: 'bg-accent',
+  info:    'bg-ink'
+};
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
@@ -33,30 +41,25 @@ export function ToastProvider({ children }) {
   return (
     <ToastCtx.Provider value={api}>
       {children}
-      <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-[92vw]">
+      <div className="pointer-events-none fixed inset-x-3 bottom-3 z-50 flex flex-col items-stretch gap-2 sm:inset-x-auto sm:bottom-5 sm:right-5 sm:items-end">
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={
-              'animate-slideup rounded-xl shadow-lg border px-4 py-3 bg-white flex items-start gap-3 ' +
-              (t.kind === 'success' ? 'border-emerald-200' :
-               t.kind === 'error'   ? 'border-red-200' :
-               t.kind === 'warning' ? 'border-amber-200' :
-                                      'border-slate-200')
-            }
+            role="status"
+            className="animate-slideup pointer-events-auto flex w-full items-stretch overflow-hidden rounded-[12px] border border-line bg-card text-ink shadow-[0_26px_40px_-24px_rgba(18,20,23,0.55)] sm:w-[340px]"
           >
-            <div className={
-              'mt-1 h-2.5 w-2.5 rounded-full ' +
-              (t.kind === 'success' ? 'bg-emerald-500' :
-               t.kind === 'error'   ? 'bg-red-500' :
-               t.kind === 'warning' ? 'bg-amber-500' :
-                                      'bg-brand-500')
-            } />
-            <div className="flex-1">
-              <div className="font-semibold text-sm">{t.title}</div>
-              {t.message ? <div className="text-xs text-slate-600 mt-0.5">{t.message}</div> : null}
+            <div className={'w-1.5 shrink-0 ' + (BAR[t.kind] || BAR.info)} />
+            <div className="min-w-0 flex-1 px-3.5 py-3">
+              <div className="font-display text-[14px] font-bold leading-tight">{t.title}</div>
+              {t.message ? <div className="mt-0.5 text-[12.5px] leading-snug text-muted">{t.message}</div> : null}
             </div>
-            <button onClick={() => dismiss(t.id)} className="text-slate-400 hover:text-slate-700">&times;</button>
+            <button
+              onClick={() => dismiss(t.id)}
+              aria-label="Dismiss notification"
+              className="px-3 text-faint transition-colors hover:text-ink"
+            >
+              <IconClose size={14} />
+            </button>
           </div>
         ))}
       </div>
